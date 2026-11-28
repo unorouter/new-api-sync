@@ -197,6 +197,10 @@ battery runs at most once a day per lane after 4 sampled runs (`answerFingerprin
 every ladder pushed both CronJobs past their deadlines (2026-09-22). The store object (about 18 MB) is
 rewritten only by a process that recorded a run.
 
+The tokenizer probe (lm-detector's, a note in `ai-model-verifier`) rides the same daily cadence. Its class and
+claim check land in the observe log's `reports.tokenizerProbe`. It reads multiplied usage as an unlisted tokenizer,
+so it never replaces `tokenizer-family`.
+
 Lane keys (`infra/lane-keys.ts`). Revealed upstream token secrets are sealed with
 `verdictStore.encryptionKey` (same value locally and in the cluster) in `logs/lane-keys/` and the store.
 No cipher means no cache and no plain file. The store copy is pushed at most every 10 minutes per provider,

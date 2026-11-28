@@ -115,7 +115,10 @@ const OBSERVED: readonly RuleId[] = [
   "wrapper-leak",
   "mask-contradiction",
   "answer-fingerprint",
+  "tokenizer-probe",
 ];
+// Extra requests per lane, so they ride the answer battery's daily cadence.
+const DAILY: readonly RuleId[] = ["answer-fingerprint", "tokenizer-probe"];
 
 let observeOnlyByMaker: Record<string, readonly string[]> = {};
 
@@ -390,7 +393,7 @@ export async function runAuthenticity(
       ? [
           ...LADDER,
           ...ENFORCED.filter((r) => battery || r !== "foreign-answers"),
-          ...OBSERVED.filter((r) => battery || r !== "answer-fingerprint"),
+          ...OBSERVED.filter((r) => battery || !DAILY.includes(r)),
         ]
       : []),
     ...(opts.fingerprint || opts.ladder
