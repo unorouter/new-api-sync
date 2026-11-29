@@ -383,6 +383,16 @@ export function buildModelMetadata(opts: {
     for (const [k, v] of Object.entries(opts.override))
       if (v !== undefined) merged[k] = v;
   }
+  // A published variant (`x:free` on a small free lane) keeps limits of its own;
+  // keyed by the bare name it would also cap the paid model.
+  const exact =
+    opts.modelName === toBareName(opts.modelName)
+      ? undefined
+      : metadataOverrides[opts.modelName];
+  if (exact) {
+    for (const [k, v] of Object.entries(exact))
+      if (v !== undefined && k !== "description") merged[k] = v;
+  }
   // After the override so a curated correction wins. Source values are kept as
   // published (gemini image models genuinely emit ["image","text"]), EXCEPT when
   // a source claims text-only for a model we classify as non-text: OpenRouter
