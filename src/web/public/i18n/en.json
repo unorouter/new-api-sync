@@ -695,6 +695,7 @@
       "PUSH_FAILED": "[lane-keys] {provider}: store push failed, local copy kept ({error})"
     },
     "A7": {
+      "SELLERS_BLOCKED": "[{provider}] {count} merchant(s) blocked on every model after {fails} or more permanent authenticity fails",
       "WALK_BUDGET": "[{provider}] walk budget spent after {elapsed}: {count} model(s) keep their lanes until the next run: {models}"
     },
     "IH": {

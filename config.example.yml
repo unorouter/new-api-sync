@@ -225,6 +225,9 @@ providers:
   #   metadataReprice: true
   #   reverify: true
   #   reverifyConcurrency: 5
+  # blockSellerAfterFails (a7) drops every listing of a merchant that holds this many
+  # permanent authenticity fails on other models (a merchant swaps its whole backend).
+  #   blockSellerAfterFails: 2
   #   perUpstreamConcurrency: 10
   # Marketplace flags, set per provider (all off by default): usageTruth runs the
   # weekly usage-truth probe (1, 2 and 80 copies of a paragraph) on its lanes;

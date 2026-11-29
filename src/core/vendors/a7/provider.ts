@@ -14,6 +14,7 @@ import { resolveCanonicalByVote } from "@core/pricing/vote";
 import { testAndFilterModels } from "@core/testing/runner";
 import {
   channelsWithAuthenticityFail,
+  channelsWithPermanentAuthFails,
   clearTestFail,
 } from "@core/testing/verdict-cache";
 import { evictLaneKey, laneKeyStats } from "@core/infra/lane-keys";
@@ -228,6 +229,22 @@ function collectCandidates(
 ): { models: ModelCandidates[]; skippedModels: string[] } {
   const models: ModelCandidates[] = [];
   const skippedModels: string[] = [];
+  // A merchant swaps its whole backend, not one model: its permanent fails on
+  // other models condemn every listing it has.
+  const condemned = provider.blockSellerAfterFails
+    ? channelsWithPermanentAuthFails(
+        provider.name,
+        provider.blockSellerAfterFails,
+      )
+    : new Set<string>();
+  if (condemned.size > 0)
+    consola.info(
+      t("CORE.A7.SELLERS_BLOCKED", {
+        provider: provider.name,
+        count: condemned.size,
+        fails: provider.blockSellerAfterFails ?? 0,
+      }),
+    );
 
   // Every key of byModel already passed the blacklist, enabled and --models
   // cuts in resolveMarketplaceModels.
@@ -243,7 +260,7 @@ function collectCandidates(
       provider,
       canonicalListUsd,
       config.blacklist,
-    );
+    ).filter((l) => !condemned.has(String(l.channel_id)));
     if (candidates.length === 0) {
       skippedModels.push(model);
       continue;

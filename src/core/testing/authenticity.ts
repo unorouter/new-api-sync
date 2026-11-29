@@ -97,6 +97,7 @@ const ENFORCED: readonly RuleId[] = [
   "signature",
   "foreign-answers",
   "fake-200",
+  "encoding-mangled",
   "censored-history",
   "substituted",
   "served-model-mismatch",

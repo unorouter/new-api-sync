@@ -176,7 +176,8 @@ the local file at once, so a killed run keeps what it probed.
 TTLs. Functional pass 7 days, functional fail 24h (2h on 429, 5xx or timeout). Authenticity pass 12h
 (`authenticityPassTtlHours` overrides, a7 uses 4). Pass lifetimes of 24h or more stretch with `passStreak`
 up to 720h. Authenticity fails start at 24h, double per failed retest and become permanent at the third
-(`authFailStrikes`). Unblock by deleting the key from the cache.
+(`authFailStrikes`). Unblock by deleting the key from the cache. A verdict is per merchant and model. `blockSellerAfterFails` on the a7 block drops
+every listing of a merchant with that many permanent fails across its models.
 
 The `metadata` cron re-probes stale live lanes of an a7 block with `reverify` (`vendors/a7/reverify.ts`)
 and disables the channel on a fail. The Job dies at 20 minutes and a killed tick loses its option flush,

@@ -229,6 +229,21 @@ export function channelsWithAuthenticityFail(provider: string): Set<string> {
   return out;
 }
 
+/** Channel ids of `provider` holding at least `min` permanent authenticity fails across models. */
+export function channelsWithPermanentAuthFails(
+  provider: string,
+  min: number,
+): Set<string> {
+  const prefix = `${provider}:`;
+  const counts = new Map<string, number>();
+  for (const e of cache.values()) {
+    if (!e.key.startsWith(prefix) || !isAuthenticityFailPermanent(e)) continue;
+    const id = e.key.slice(prefix.length).split("|", 1)[0];
+    if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  return new Set([...counts].filter(([, n]) => n >= min).map(([id]) => id));
+}
+
 // Only lanes rechecked on a slow cadence earn longer passes: marketplace
 // merchants swap backends within hours, so their short lifetimes stay fixed.
 const STREAK_MIN_BASE_HOURS = 24;

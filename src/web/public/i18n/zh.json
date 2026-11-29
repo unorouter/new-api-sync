@@ -695,6 +695,7 @@
       "PUSH_FAILED": "[lane-keys] {provider}：存储推送失败，保留本地副本（{error}）"
     },
     "A7": {
+      "SELLERS_BLOCKED": "[{provider}] {count} 个商家因 {fails} 次及以上永久真实性失败而在所有模型上被屏蔽",
       "WALK_BUDGET": "[{provider}] 遍历时间预算已用完（{elapsed}）：{count} 个模型保留现有通道，等待下一次运行：{models}"
     },
     "IH": {
