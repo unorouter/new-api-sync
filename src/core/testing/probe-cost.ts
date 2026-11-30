@@ -12,6 +12,27 @@ const SI_COST_HEADER = "x-si-buyer-cost-micro";
 
 const replyCosts: { at: number; host: string; usd: number }[] = [];
 const pendingLedger: string[] = [];
+// Real USD per upstream-labelled dollar: most relays label yuan as dollars.
+const realFactors = new Map<string, number>();
+
+/** `ledgerCostFactor`, else `costFactor`, else 1 (a provider billing real USD). */
+export function ledgerFactorFor(provider: {
+  ledgerCostFactor?: number;
+  costFactor?: number;
+}): number {
+  return provider.ledgerCostFactor ?? provider.costFactor ?? 1;
+}
+
+export function setLedgerCostFactors(
+  providers: readonly {
+    name: string;
+    ledgerCostFactor?: number;
+    costFactor?: number;
+  }[],
+): void {
+  realFactors.clear();
+  for (const p of providers) realFactors.set(p.name, ledgerFactorFor(p));
+}
 
 // One store object per UTC day: every measured provider cost of every job.
 const ledgerObject = (at: number) =>
@@ -28,6 +49,7 @@ export function recordProbeCostLine(
       provider,
       source,
       cost: probe.cost,
+      realCost: probe.cost * (realFactors.get(provider) ?? 1),
       billed: probe.billed,
     }),
   );

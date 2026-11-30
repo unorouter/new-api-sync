@@ -12,6 +12,16 @@ import { resolveCanonicalByVote } from "@core/pricing/vote";
 import { checkBalances, printBalanceSummary } from "@core/sync/balance";
 import { runCatalog } from "@core/sync/catalog/run";
 import { printReconcileSummary, runReconcile } from "@core/sync/reconcile/run";
+import { buildCostReport, printCostReport } from "@core/sync/costs/report";
+import {
+  buildCostBreakdown,
+  printCostBreakdown,
+} from "@core/sync/costs/breakdown";
+import {
+  explicitWindow,
+  makeWindow,
+  parseSince,
+} from "@core/sync/reconcile/window";
 import {
   liveLaneReport,
   printLaneReport,
@@ -269,6 +279,55 @@ program
       if (options.json) console.log(JSON.stringify(result, null, 2));
       else printReconcileSummary(result);
       if (result.verdict === "leak") process.exitCode = 1;
+    },
+  );
+
+program
+  .command("costs")
+  .description(t("CLI.COMMAND.COSTS_DESC"))
+  .option("-c, --config <path>", t("CLI.OPTION.CONFIG_PATH"))
+  .option("--since <duration>", t("CLI.OPTION.COSTS_SINCE"), "30d")
+  .option("--from <instant>", t("CLI.OPTION.FROM"))
+  .option("--to <instant>", t("CLI.OPTION.TO"))
+  .option("--breakdown <provider>", t("CLI.OPTION.COSTS_BREAKDOWN"))
+  .option("--day <date>", t("CLI.OPTION.COSTS_DAY"))
+  .option("--top <n>", t("CLI.OPTION.COSTS_TOP"), "15")
+  .option("--json", t("CLI.OPTION.RECONCILE_JSON"))
+  .action(
+    async (options: {
+      config?: string;
+      since: string;
+      from?: string;
+      to?: string;
+      breakdown?: string;
+      day?: string;
+      top: string;
+      json?: boolean;
+    }) => {
+      if (options.json) consola.level = 0;
+      const config = await loadConfig(options.config);
+      if (!config.verdictStore) throw new Error(t("CLI.COSTS.NO_STORE"));
+      const store = new VerdictStore(config.verdictStore);
+      if (options.breakdown) {
+        const day =
+          options.day ??
+          new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+        const result = await buildCostBreakdown(
+          config,
+          store,
+          options.breakdown,
+          day,
+        );
+        if (options.json) console.log(JSON.stringify(result, null, 2));
+        else printCostBreakdown(result, Number(options.top) || 15);
+        return;
+      }
+      const window = options.from
+        ? explicitWindow(options.from, options.to ?? "now")
+        : makeWindow(parseSince(options.since));
+      const report = await buildCostReport(config, store, window);
+      if (options.json) console.log(JSON.stringify(report, null, 2));
+      else printCostReport(report);
     },
   );
 

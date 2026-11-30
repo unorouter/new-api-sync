@@ -4,6 +4,7 @@
 // Metadata sources move independently of availability, so this runs every 15
 // minutes while the probing full sync runs nightly.
 
+import { setLedgerCostFactors } from "@core/testing/probe-cost";
 import { applyChannelParamOverride } from "@core/pricing/param-override";
 import { toBareName } from "@core/catalog/bare-name";
 import {
@@ -1059,6 +1060,7 @@ async function reverifyLanes(
     ? new VerdictStore(config.verdictStore)
     : null;
   await loadVerdictCache(verdicts ?? undefined);
+  setLedgerCostFactors(config.providers);
   await loadAnswerFingerprints(verdicts ?? undefined);
   await loadLaneKeys(
     verdicts ?? undefined,

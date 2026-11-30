@@ -16,6 +16,7 @@ bun sync reset                    # delete all synced data
 bun sync balance [--json]
 bun sync reconcile [--only p] [--since 24h | --from 2026-08-26 --to now] [--json]   # upstream usage logs vs our logs, exit 1 on unaccounted usage
 bun sync fingerprints [--model glob] [--json]   # answer fingerprint ledger summary
+bun sync costs [--since 30d | --from .. --to ..] [--breakdown a7 --day 2026-11-29] [--json]   # probe spend in real USD from the ledger; breakdown joins probe ids to the relay log
 bun sync grade                    # lane grader, one tick
 bun sync lane-report [--day 2026-10-11] [--live] [--json]
 bun sync catalog [--only p1,p2] [--models "<glob>"] [--out f] [--json]   # read only, upstream listing vs what we publish
@@ -86,6 +87,10 @@ Never a full `sync run` for one model. `DELETE FROM channels WHERE id IN (...)` 
   in every long loop.
 
 ### Sharp edges
+
+- The probe cost ledger (`probe-cost/<day>.jsonl` in the store) keeps the upstream-labelled `cost` and `realCost`. Relays
+  label yuan as dollars, so `realCost` applies `ledgerCostFactor`, else `costFactor`, else 1. a7 carries its own
+  `ledgerCostFactor` because its prices come from `profitMultiple`, never from `costFactor`.
 
 - Vote needs >= 2 agreeing sources, else the stored ratio is kept uncapped. A canonical of
   `0`/`undefined` inverts the cap.

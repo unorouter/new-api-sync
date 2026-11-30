@@ -1,3 +1,4 @@
+import { setLedgerCostFactors } from "@core/testing/probe-cost";
 import {
   findVendorByAlias,
   forEachVendor,
@@ -145,6 +146,7 @@ export async function runSync(
     ? new VerdictStore(config.verdictStore)
     : null;
   await loadVerdictCache(store ?? undefined);
+  setLedgerCostFactors(config.providers);
   await loadAnswerFingerprints(store ?? undefined);
   await loadLaneKeys(
     store ?? undefined,

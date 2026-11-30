@@ -257,7 +257,8 @@
       "FINGERPRINTS_DESC": "打印答案指纹汇总：每个模型族的可信参考，再列出每条通道的散度、身份混合率、包装层大小与风格类别；只读",
       "LANE_REPORT_DESC": "线路评估：某天每条线路的流量汇总，或立即评估当前窗口但不做任何改动（--live）",
       "GRADE_DESC": "仅运行线路评估：评估当前窗口并隔离被标记的线路，与元数据和完整同步的计划无关",
-      "CATALOG_DESC": "把每个上游实际提供的模型与我们发布的内容并排导出到一个平面文件，每行对应一个上游、分组和模型；只读，不探测也不写入"
+      "CATALOG_DESC": "把每个上游实际提供的模型与我们发布的内容并排导出到一个平面文件，每行对应一个上游、分组和模型；只读，不探测也不写入",
+      "COSTS_DESC": "按真实美元统计测试探测花费（以人民币标价的中转站按其成本系数换算），按提供方和日期汇总；--breakdown 将某个提供方某一天的花费按判定、模型、商家和通道拆分；只读"
     },
     "OPTION": {
       "CONFIG_PATH": "配置文件路径",
@@ -279,7 +280,11 @@
       "LANE_LIMIT": "显示的线路数量",
       "LANE_ALL": "所有提供商的线路，而不只是配置的范围",
       "CATALOG_OUT": "输出路径（默认 logs/catalog-<UTC 时间戳>.tsv）",
-      "CATALOG_JSON": "输出 JSON 而不是 TSV"
+      "CATALOG_JSON": "输出 JSON 而不是 TSV",
+      "COSTS_SINCE": "统计时间范围，例如 7d、30d",
+      "COSTS_BREAKDOWN": "拆分某个提供方（a7 或 newapi 中转站）的探测花费，按判定、模型、商家和通道",
+      "COSTS_DAY": "--breakdown 使用的 UTC 日期，例如 2026-11-29（默认昨天）；探测 ID 保留 7 天",
+      "COSTS_TOP": "拆分中每个列表显示的行数"
     },
     "STATUS": {
       "UI_RUNNING": "new-api-sync 界面运行于 http://localhost:{port}"
@@ -368,6 +373,26 @@
       "MARKETPLACE_SKIPPED": "已跳过市场类上游，传入 --models 才会列出",
       "DECLARATIVE": "声明式上游，仅按配置列出",
       "DISCOVERY_FAILED": "[{name}] 发现失败：{error}"
+    },
+    "COSTS": {
+      "TOTAL": "探测花费 {real}（真实美元，上游标价为 {labelled}），每天 {perDay}，每月 {perMonth}",
+      "MISSING_DAYS": "以下日期没有账本：{days}",
+      "BY_PROVIDER": "按提供方（真实美元）",
+      "LABELLED": "标价",
+      "RUNS": "{runs} 次运行",
+      "BY_DAY": "按日期（真实美元）",
+      "NO_STORE": "costs 需要配置 verdictStore：账本保存在存储中",
+      "UNSUPPORTED_PROVIDER": "{provider} 不是 a7 或 newapi 提供方，其探测没有可关联的中转站请求 ID",
+      "SLICE_PARTIAL": "[{provider}] 第 {slice}/{total} 段返回不完整，花费可能偏低",
+      "SLICE_PROGRESS": "[{provider}] 已读取 {slice}/{total} 段",
+      "AVG_TOKENS": "输入 {prompt} 输出 {completion}",
+      "BREAKDOWN_TOTAL": "{provider} 在 {day} 的探测花费：{real}（真实美元），{ids} 个探测请求中匹配 {matched} 个，{lanes} 个通道",
+      "BY_VERDICT": "按通道判定",
+      "BY_MODEL_MOST": "按模型，花费最高",
+      "BY_MODEL_LEAST": "按模型，花费最低",
+      "BY_SELLER": "按商家",
+      "BY_LANE": "按通道",
+      "PER_LANE": "当天每个通道的探测请求数：中位数 {median}，p90 {p90}，最多 {max}"
     }
   },
   "MODEL_TYPE": {

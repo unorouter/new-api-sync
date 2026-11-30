@@ -257,7 +257,8 @@
       "FINGERPRINTS_DESC": "print the answer fingerprint summary: per model family the trusted profiles, then every lane with its divergence, identity mix, wrapper size and style class; read-only",
       "LANE_REPORT_DESC": "Lane grader: a day's per-lane traffic rollup, or the current window judged without acting (--live)",
       "GRADE_DESC": "Lane grader only: judge the current window and quarantine flagged lanes, independent of the metadata and full-run schedule",
-      "CATALOG_DESC": "dump what every provider serves next to what we publish, one row per provider, upstream group and model, into one flat file; read-only, no probes or writes"
+      "CATALOG_DESC": "dump what every provider serves next to what we publish, one row per provider, upstream group and model, into one flat file; read-only, no probes or writes",
+      "COSTS_DESC": "probe spend from the cost ledger in real USD (yuan-labelled relays converted with their cost factor), per provider and day; --breakdown splits one provider's day by verdict, model, seller and lane; read-only"
     },
     "OPTION": {
       "CONFIG_PATH": "config file path",
@@ -279,7 +280,11 @@
       "LANE_LIMIT": "Lanes to print",
       "LANE_ALL": "Every provider's lanes, not only the configured scope",
       "CATALOG_OUT": "output path (default logs/catalog-<UTC stamp>.tsv)",
-      "CATALOG_JSON": "write JSON instead of TSV"
+      "CATALOG_JSON": "write JSON instead of TSV",
+      "COSTS_SINCE": "window to report, e.g. 7d, 30d",
+      "COSTS_BREAKDOWN": "split one provider's probe spend (a7 or a newapi relay) by verdict, model, seller and lane",
+      "COSTS_DAY": "UTC day for --breakdown, e.g. 2026-11-29 (default yesterday); probe ids are kept 7 days",
+      "COSTS_TOP": "rows per list in the breakdown"
     },
     "STATUS": {
       "UI_RUNNING": "new-api-sync UI running at http://localhost:{port}"
@@ -368,6 +373,26 @@
       "MARKETPLACE_SKIPPED": "marketplace skipped, pass --models to list it",
       "DECLARATIVE": "declarative provider, listed from config only",
       "DISCOVERY_FAILED": "[{name}] discovery failed: {error}"
+    },
+    "COSTS": {
+      "TOTAL": "probe spend {real} real ({labelled} as the upstreams label it), {perDay} a day, {perMonth} a month",
+      "MISSING_DAYS": "no ledger for: {days}",
+      "BY_PROVIDER": "by provider (real USD)",
+      "LABELLED": "labelled",
+      "RUNS": "{runs} runs",
+      "BY_DAY": "by day (real USD)",
+      "NO_STORE": "costs needs verdictStore in the config: the ledger lives in the store",
+      "UNSUPPORTED_PROVIDER": "{provider} is not an a7 or newapi provider, its probes carry no relay request id to join",
+      "SLICE_PARTIAL": "[{provider}] slice {slice}/{total} came back incomplete, its spend may be undercounted",
+      "SLICE_PROGRESS": "[{provider}] {slice}/{total} slices read",
+      "AVG_TOKENS": "in {prompt} out {completion}",
+      "BREAKDOWN_TOTAL": "{provider} probe spend on {day}: {real} real, {matched} of {ids} probe requests matched, {lanes} lanes",
+      "BY_VERDICT": "by lane verdict",
+      "BY_MODEL_MOST": "by model, most expensive",
+      "BY_MODEL_LEAST": "by model, least expensive",
+      "BY_SELLER": "by seller",
+      "BY_LANE": "by lane",
+      "PER_LANE": "probe requests per lane that day: median {median}, p90 {p90}, max {max}"
     }
   },
   "MODEL_TYPE": {
