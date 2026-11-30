@@ -166,22 +166,38 @@ export async function createChannel(
   return data.data?.id ?? 0;
 }
 
+// Stock new-api answers "Invalid parameters" to a channel update that carries
+// `status` and changes it only through its own route, which takes enabled (1)
+// or manually disabled (2). Auto-disabled (3) is the gateway's own call there.
+const STOCK_SETTABLE_STATUS = new Set([1, 2]);
+
 export async function updateChannel(
   ctx: ClientContext,
   channel: Channel,
 ): Promise<boolean> {
   if (!channel.id) return false;
+  const label = channel.name ?? `id=${channel.id}`;
+  const vanilla = !(await ctx.caps()).syncRoutes;
+  const { status, ...withoutStatus } = channel;
   const data = await tryFetchJson<ApiResponse>(`${ctx.baseUrl}/api/channel/`, {
     method: "PUT",
     headers: ctx.headers,
-    body: channel,
+    body: vanilla ? withoutStatus : channel,
     ...FETCH_OPTS,
   });
-  return recordIfFailed(
-    data,
-    "updateChannel",
-    channel.name ?? `id=${channel.id}`,
+  const ok = recordIfFailed(data, "updateChannel", label);
+  if (
+    !ok ||
+    !vanilla ||
+    status === undefined ||
+    !STOCK_SETTABLE_STATUS.has(status)
+  )
+    return ok;
+  const statusData = await tryFetchJson<ApiResponse>(
+    `${ctx.baseUrl}/api/channel/${channel.id}/status`,
+    { method: "POST", headers: ctx.headers, body: { status }, ...FETCH_OPTS },
   );
+  return recordIfFailed(statusData, "updateChannel", label);
 }
 
 export async function deleteChannel(

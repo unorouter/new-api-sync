@@ -178,8 +178,17 @@ export async function applySyncDiff(
     );
     const liveChannels = await target.listChannels();
     const live = groupsOnChannels(liveChannels, { enabledOnly: false });
+    const vanilla = !(await target.ctx.caps()).syncRoutes;
+    const retiredGroups = vanilla
+      ? groupsOnChannels(
+          diff.channels.flatMap((op) =>
+            op.type === "delete" ? [op.existing] : [],
+          ),
+          { enabledOnly: false },
+        )
+      : undefined;
     if (live.size > 0 || desiredGroups.size > 0) {
-      store.pruneGroups(live, desiredGroups);
+      store.pruneGroups(live, desiredGroups, retiredGroups);
       record(await store.flush(target, liveChannels), "cleanup");
     }
   } catch (error) {

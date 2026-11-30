@@ -1,11 +1,14 @@
 import {
+  groupsOnChannels,
+  modelsOnChannels,
   matchesAnyPattern,
   parseModelList,
 } from "@core/catalog/constants/patterns";
 import type { RuntimeConfig } from "@core/config";
 import { throwIfRunAborted } from "@core/infra/abort";
-import { OptionStore } from "@core/sync/option-store";
-import { MANAGED_OPTION_KEYS } from "@core/types";
+import { BASE_GROUPS, OptionStore } from "@core/sync/option-store";
+import { MANAGED_OPTION_KEYS, MODEL_OPTION_KEYS } from "@core/types";
+import type { Channel } from "@core/types";
 import { NewApiClient } from "@core/vendors/newapi/client";
 import { consola } from "consola";
 import { t } from "@server/i18n";
@@ -52,12 +55,17 @@ export async function runReset(
   let channelsDeleted = 0;
   let channelsUpdated = 0;
   const impactedModelNames = new Set<string>();
+  // Stock new-api is shared with an admin: there only channels tagged with a
+  // configured provider, the models they served and their groups are ours.
+  const vanilla = !(await target.ctx.caps()).syncRoutes;
+  const ownedOnly = hasOnly || vanilla;
+  const deletedChannels: Channel[] = [];
 
   const channels = await target.listChannels();
   for (const channel of channels) {
     throwIfRunAborted();
     if (!channel.id || !channel.tag) continue;
-    if (hasOnly && !providerNames.has(channel.tag)) continue;
+    if (ownedOnly && !providerNames.has(channel.tag)) continue;
 
     if (hasModels) {
       const models = parseModelList(channel.models ?? "");
@@ -67,6 +75,7 @@ export async function runReset(
       if (kept.length === 0) {
         if (await target.deleteChannel(channel.id)) {
           channelsDeleted++;
+          deletedChannels.push(channel);
           for (const name of removed) impactedModelNames.add(name);
         }
       } else if (
@@ -76,18 +85,36 @@ export async function runReset(
       }
     } else if (await target.deleteChannel(channel.id)) {
       channelsDeleted++;
-      if (hasOnly) {
+      deletedChannels.push(channel);
+      if (ownedOnly) {
         for (const name of parseModelList(channel.models ?? ""))
           impactedModelNames.add(name);
       }
     }
   }
 
+  // A model or group another channel still serves is not retired on stock.
+  if (vanilla) {
+    const remaining = await target.listChannels();
+    const stillServed = modelsOnChannels(remaining, {
+      enabledOnly: false,
+      includeAliases: true,
+    });
+    for (const name of stillServed) impactedModelNames.delete(name);
+  }
+
   let modelsDeleted = 0;
   const models = await target.listModels();
   for (const model of models) {
     throwIfRunAborted();
-    if (!model.id || model.sync_official !== 1) continue;
+    if (!model.id) continue;
+    // Stock new-api sets sync_official on every model, its own imports included.
+    if (
+      vanilla
+        ? !impactedModelNames.has(model.model_name)
+        : model.sync_official !== 1
+    )
+      continue;
     if (hasModels) {
       if (!matchesAnyPattern(model.model_name, modelGlobs)) continue;
     } else if (hasOnly) {
@@ -138,7 +165,23 @@ export async function runReset(
   }
 
   const optionsUpdated: string[] = [];
-  if (!hasAnyFilter) {
+  if (!hasAnyFilter && vanilla) {
+    const store = await OptionStore.load(target);
+    const remaining = await target.listChannels();
+    const liveGroups = groupsOnChannels(remaining, { enabledOnly: false });
+    const retiredGroups = new Set(
+      [...groupsOnChannels(deletedChannels, { enabledOnly: false })].filter(
+        (g) => !liveGroups.has(g) && !BASE_GROUPS.has(g),
+      ),
+    );
+    store.deleteEntries("GroupRatio", retiredGroups);
+    store.pruneGroups(liveGroups, new Set(), retiredGroups);
+    for (const key of MODEL_OPTION_KEYS)
+      store.deleteEntries(key, impactedModelNames);
+    optionsUpdated.push(
+      ...(await store.flush(target, await target.listChannels())).written,
+    );
+  } else if (!hasAnyFilter) {
     const store = await OptionStore.load(target);
     const resetValues = buildOptionResetValues();
     for (const key of MANAGED_OPTION_KEYS)

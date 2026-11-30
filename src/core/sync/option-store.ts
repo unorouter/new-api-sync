@@ -41,7 +41,7 @@ function parseJsonStringArray(raw: string | undefined): string[] {
 
 // Subscription tiers bill through GroupRatio without owning a channel, so it is
 // never pruned; these names are never pruned from any group map.
-const BASE_GROUPS = new Set(["default", "auto", "vip", "svip"]);
+export const BASE_GROUPS = new Set(["default", "auto", "vip", "svip"]);
 
 // Additive keys land before subtractive ones: a group must be priced before it
 // is usable or auto, and a model's flat price must exist before its ratio goes.
@@ -181,9 +181,18 @@ export class OptionStore {
 
   // Groups no channel carries linger in UserUsableGroups/AutoGroups and the token
   // group picker then offers unroutable pins. Returns the pruned names.
-  pruneGroups(liveGroups: Set<string>, protect: Set<string>): string[] {
+  // `only` limits the prune to those names: on stock new-api an admin's own user
+  // groups carry no channel and must survive.
+  pruneGroups(
+    liveGroups: Set<string>,
+    protect: Set<string>,
+    only?: Set<string>,
+  ): string[] {
     const keep = (g: string) =>
-      BASE_GROUPS.has(g) || liveGroups.has(g) || protect.has(g);
+      BASE_GROUPS.has(g) ||
+      liveGroups.has(g) ||
+      protect.has(g) ||
+      (only !== undefined && !only.has(g));
     const pruned = new Set<string>();
     const usable = this.object("UserUsableGroups");
     for (const g of Object.keys(usable))
@@ -330,7 +339,19 @@ export class OptionStore {
   // model kept a ratio computed against the old base and its price moved with
   // it (one lane sold deepseek-v4.1-flash at a quarter of cost after an a7
   // run re-based it). Groups this flush does not rewrite follow the base.
-  private rescaleFollowers(channels: Channel[]): string[] {
+  // Stock new-api: rescale only groups of these tags, never a base group, so a
+  // moved price cannot reprice the admin's own groups.
+  private rescaleTags: Set<string> | undefined;
+
+  restrictRescaleTo(tags: Set<string>): void {
+    this.rescaleTags = tags;
+  }
+
+  private rescaleFollowers(allChannels: Channel[]): string[] {
+    const tags = this.rescaleTags;
+    const channels = tags
+      ? allChannels.filter((ch) => !!ch.tag && tags.has(ch.tag))
+      : allChannels;
     const ratioBefore = parseJsonObject(this.before["ModelRatio"]);
     const ratioAfter = this.object("ModelRatio");
     const groupBefore = parseJsonObject(this.before["GroupRatio"]);
@@ -354,6 +375,7 @@ export class OptionStore {
       for (const raw of (ch.group ?? "").split(",")) {
         const g = raw.trim();
         if (!g || g in rescaled) continue;
+        if (tags && BASE_GROUPS.has(g)) continue;
         const old = groupBefore[g];
         if (typeof old !== "number" || groupAfter[g] !== old) continue;
         for (const model of parseModelList(ch.models ?? "")) {

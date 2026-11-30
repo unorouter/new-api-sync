@@ -377,12 +377,16 @@ function buildManagedOptionValues(
   const existingKeys = new Set(
     MODEL_OPTION_KEYS.flatMap((k) => Object.keys(store.object(k))),
   );
+  // On stock new-api the gateway ships its own prices and the admin sets more,
+  // so a full run must not drop a price for a model the sync never published.
   const modelGuard = new Set(
     [...modelRatioGuard, ...existingKeys].filter((m) =>
       isPartialSync
-        ? !(managedModels.has(m) && desiredPriced.has(m))
+        ? !(managedModels.has(m) && desiredPriced.has(m)) ||
+          (snapshot.vanilla && protectedModels.has(m))
         : modelRatioGuard.has(m) ||
-          (servedAfter.has(m) && !desiredPriced.has(m)),
+          (servedAfter.has(m) && !desiredPriced.has(m)) ||
+          (snapshot.vanilla && !managedModels.has(m)),
     ),
   );
 
@@ -402,21 +406,29 @@ function buildManagedOptionValues(
         ),
       ) ?? "{}",
     );
-  store.replace(
-    "DefaultUseAutoGroup",
-    opts.defaultUseAutoGroup ? "true" : "false",
-  );
+  // On stock new-api both are the admin's settings: leave the auto-group default
+  // alone and add our responses patterns to theirs instead of replacing them.
+  if (!snapshot.vanilla)
+    store.replace(
+      "DefaultUseAutoGroup",
+      opts.defaultUseAutoGroup ? "true" : "false",
+    );
   const modelPatterns = opts.responsesApiModels.map(
     (m) => `^${m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
   );
+  const policy = {
+    enabled: modelPatterns.length > 0,
+    all_channels: false,
+    channel_types: [1],
+    model_patterns: modelPatterns,
+  };
   store.replace(
     "global.chat_completions_to_responses_policy",
-    JSON.stringify({
-      enabled: modelPatterns.length > 0,
-      all_channels: false,
-      channel_types: [1],
-      model_patterns: modelPatterns,
-    }),
+    JSON.stringify(
+      snapshot.vanilla
+        ? withAdminResponsesPolicy(snapshot.options, policy)
+        : policy,
+    ),
   );
   return store.raw();
 }
@@ -539,8 +551,9 @@ export function buildSyncDiff(
   // assume supported when there are no models to disprove it. Only a non-empty
   // snapshot whose models all lack the field indicates a genuinely old server.
   const serverSupportsMetadata =
-    snapshot.models.length === 0 ||
-    snapshot.models.some((m) => m.metadata !== undefined);
+    !snapshot.vanilla &&
+    (snapshot.models.length === 0 ||
+      snapshot.models.some((m) => m.metadata !== undefined));
 
   const existingModelsByName = new Map<string, ModelMeta>();
   for (const model of snapshot.models) {
@@ -625,6 +638,13 @@ export function buildSyncDiff(
   // look orphaned and get wrongly deleted. Model deletion is left to full syncs and
   // --models filter syncs (which scope deletes to the matched names below).
   const skipModelDeletes = config.onlyProviders !== undefined;
+  // Stock new-api marks every model sync_official, its own imports included, so
+  // there a model is ours only when one of our channels served it.
+  const publishedByUs = new Set(
+    snapshot.channels
+      .filter((ch) => ch.tag && managedProviders.has(ch.tag))
+      .flatMap((ch) => parseModelList(ch.models)),
+  );
   if (!skipModelDeletes)
     for (const existing of snapshot.models) {
       const modelName = existing.model_name;
@@ -640,6 +660,7 @@ export function buildSyncDiff(
         existing.sync_official !== 1
       )
         continue;
+      if (snapshot.vanilla && !publishedByUs.has(modelName)) continue;
       if (!existing.id) continue;
       modelOps.push({ type: "delete", key: modelName, existing });
     }
@@ -666,5 +687,31 @@ export function buildSyncDiff(
     channels: channelOps,
     models: modelOps,
     options: optionOps,
+  };
+}
+
+// Stock new-api: the admin's own policy stays, ours only adds its patterns.
+function withAdminResponsesPolicy(
+  options: Record<string, string>,
+  ours: { enabled: boolean; model_patterns: string[] },
+): Record<string, unknown> {
+  let admin: Record<string, unknown> = {};
+  try {
+    const parsed: unknown = JSON.parse(
+      options["global.chat_completions_to_responses_policy"] ?? "{}",
+    );
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed))
+      admin = { ...parsed };
+  } catch {
+    admin = {};
+  }
+  const adminPatterns = Array.isArray(admin.model_patterns)
+    ? admin.model_patterns.filter((p): p is string => typeof p === "string")
+    : [];
+  return {
+    channel_types: [1],
+    ...admin,
+    enabled: admin.enabled === true || ours.enabled,
+    model_patterns: [...new Set([...adminPatterns, ...ours.model_patterns])],
   };
 }

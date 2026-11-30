@@ -5,6 +5,7 @@
 // minutes while the probing full sync runs nightly.
 
 import { setLedgerCostFactors } from "@core/testing/probe-cost";
+import { ownedChannels } from "@core/sync/ownership";
 import { applyChannelParamOverride } from "@core/pricing/param-override";
 import { toBareName } from "@core/catalog/bare-name";
 import {
@@ -753,7 +754,7 @@ export async function runMetadataSync(
     openRouterDescriptions,
     existingModels,
     vendors,
-    channels,
+    gatewayChannels,
   ] = await Promise.all([
     fetchBasellmEntries(),
     fetchOpenRouterDescriptions(),
@@ -761,6 +762,12 @@ export async function runMetadataSync(
     target.listVendors(),
     target.listChannels(),
   ]);
+  // On stock new-api the admin's own channels, models, prices and groups share
+  // the gateway, so every step below sees only the channels this sync owns.
+  const vanilla = !(await target.ctx.caps()).syncRoutes;
+  const channels = vanilla
+    ? ownedChannels(gatewayChannels, config)
+    : gatewayChannels;
   const sources = await fetchAllPricingSources(basellmEntries, config);
   const reverseMapping = buildReverseMapping(config.modelMapping);
   const vendorIdCache = new Map<string, number | undefined>();
@@ -772,6 +779,8 @@ export async function runMetadataSync(
   );
   // Before anything downstream reads channel names.
   const store = await OptionStore.load(target);
+  if (vanilla)
+    store.restrictRescaleTo(new Set(config.providers.map((p) => p.name)));
   result.renamedGroups = await applyGroupRenames(
     target,
     planGroupRenames(channels, config),
@@ -803,11 +812,12 @@ export async function runMetadataSync(
   // rows never carry the field and a metadata patch there is a no-op that
   // would count as "patched" on every run.
   const supportsMetadata =
-    existingModels.length === 0 ||
-    existingModels.some((m) => m.metadata !== undefined);
+    !vanilla &&
+    (existingModels.length === 0 ||
+      existingModels.some((m) => m.metadata !== undefined));
 
   const allNames = new Set<string>([
-    ...existingByName.keys(),
+    ...(vanilla ? [] : existingByName.keys()),
     ...publishedNamesFromChannels(channels),
   ]);
   const names = [...allNames].filter(inScope).sort();
@@ -970,6 +980,7 @@ export async function runMetadataSync(
     models: existingModels,
     vendors,
     options: store.raw(),
+    vanilla: !(await target.ctx.caps()).syncRoutes,
   };
   await syncUpstreamPricing(store, config, snap, inScope, target);
   await reverifyLanes(
@@ -1094,6 +1105,8 @@ async function reverifyLanes(
   let liveChannels: Channel[];
   try {
     liveChannels = await target.listChannels();
+    if (!(await target.ctx.caps()).syncRoutes)
+      liveChannels = ownedChannels(liveChannels, config);
   } catch (err) {
     consola.warn(
       t("CORE.REVERIFY.SKIPPED", {

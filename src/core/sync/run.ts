@@ -1,4 +1,5 @@
 import { setLedgerCostFactors } from "@core/testing/probe-cost";
+import { ownedChannels } from "@core/sync/ownership";
 import {
   findVendorByAlias,
   forEachVendor,
@@ -123,13 +124,23 @@ async function ensureVendors(
 async function snapshot(
   client: NewApiClient,
 ): Promise<{ snap: TargetSnapshot; store: OptionStore }> {
-  const [channels, models, vendors, store] = await Promise.all([
+  const [channels, models, vendors, store, caps] = await Promise.all([
     client.listChannels(),
     client.listModels(),
     client.listVendors(),
     OptionStore.load(client),
+    client.ctx.caps(),
   ]);
-  return { snap: { channels, models, vendors, options: store.raw() }, store };
+  return {
+    snap: {
+      channels,
+      models,
+      vendors,
+      options: store.raw(),
+      vanilla: !caps.syncRoutes,
+    },
+    store,
+  };
 }
 
 export async function runSync(
@@ -166,6 +177,8 @@ export async function runSync(
 
     throwIfRunAborted();
     const { snap, store } = await snapshot(target);
+    if (snap.vanilla)
+      store.restrictRescaleTo(new Set(config.providers.map((p) => p.name)));
     // Splice-rule renames happen in place BEFORE the diff, or the name-keyed
     // diff would turn each one into a create + delete. Dry-run applies the
     // plan to the in-memory snapshot so the preview shows the same diff.
@@ -280,8 +293,12 @@ export async function runSync(
     // prompt. Reconcile it onto ALL current channels so a prompt/scope edit
     // propagates without recreating them (mirrors the metadata-sync reconcile).
     const liveChannels = await target.listChannels();
-    await reconcileSystemPrompt(target, liveChannels, config);
-    await reconcileDataPolicy(target, liveChannels, config);
+    // On stock new-api the admin's own channels keep their prompts and policies.
+    const reconciled = (await target.ctx.caps()).syncRoutes
+      ? liveChannels
+      : ownedChannels(liveChannels, config);
+    await reconcileSystemPrompt(target, reconciled, config);
+    await reconcileDataPolicy(target, reconciled, config);
     throwIfRunAborted();
     await updateGuestTokenIfConfigured(target, liveChannels);
     timingMark("reconcile+token");

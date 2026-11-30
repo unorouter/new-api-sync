@@ -1,3 +1,4 @@
+import { ownedChannels } from "@core/sync/ownership";
 import {
   buildReverseMapping,
   isRoutingOnlyAlias,
@@ -153,7 +154,9 @@ function buildManagedProviders(
   const managed = new Set(
     config.providers.map((p) => p.name).filter((n) => !failed.has(n)),
   );
-  if (targetSnapshot && !config.onlyProviders) {
+  // A tag left by a provider since removed from the config is ours on the fork,
+  // so a full run retires its lanes. On stock an admin tags their own channels.
+  if (targetSnapshot && !targetSnapshot.vanilla && !config.onlyProviders) {
     for (const channel of targetSnapshot.channels) {
       if (channel.tag && !failed.has(channel.tag)) managed.add(channel.tag);
     }
@@ -480,7 +483,12 @@ async function buildDesiredState(
     allPricingGrids,
     config.rateLimit,
     targetSnapshot
-      ? buildSurvivingGroups(targetSnapshot.channels, targetSnapshot.options)
+      ? buildSurvivingGroups(
+          targetSnapshot.vanilla
+            ? ownedChannels(targetSnapshot.channels, config)
+            : targetSnapshot.channels,
+          targetSnapshot.options,
+        )
       : undefined,
   );
 

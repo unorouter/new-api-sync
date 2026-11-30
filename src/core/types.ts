@@ -251,6 +251,11 @@ export interface TargetSnapshot {
   models: ModelMeta[];
   vendors: Vendor[];
   options: Record<string, string>;
+  /**
+   * Stock new-api: it shares the gateway with an admin who also creates channels,
+   * models, prices and groups, so only what the sync itself published is its own.
+   */
+  vanilla: boolean;
 }
 
 export type DiffOperation<T> =

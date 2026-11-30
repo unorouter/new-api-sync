@@ -107,7 +107,12 @@ Never a full `sync run` for one model. `DELETE FROM channels WHERE id IN (...)` 
 - `sweepLiveLanes` re-runs the price math on every held lane because the gateway re-enables lanes itself.
 - A stream probe that reaches EOF after an OpenAI `finish_reason` passes without `data: [DONE]`.
 - Vanilla new-api is detected by a 404 on `PUT /api/token/guest-model-limits`
-  (`vendors/newapi/context.ts`). Listing, orphan cleanup, guest limits and reseed degrade.
+  (`vendors/newapi/context.ts`) and sets `TargetSnapshot.vanilla`. A stock gateway is shared with an admin, so
+  there only channels tagged with a configured provider are ours (`sync/ownership.ts`): models, prices, groups,
+  prompts and policies of anything else are never deleted or rewritten, channel status goes through
+  `POST /api/channel/:id/status` (stock rejects `status` in the PUT), and `reset` retires only what our channels
+  served. Every gate is off on the fork, so its behaviour is unchanged. Stock rc.52 wants a scoped `nap_` access
+  token, not a system access token.
 - Token routes are rate limited per account. A 429 arms one cooldown per base url
   (`vendors/newapi/token-throttle.ts`). A walk that lost lanes that way sets `deletesWithheld`, which
   keeps the provider out of the delete set and withholds the stale-token cleanup.
