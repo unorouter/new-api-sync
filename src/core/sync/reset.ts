@@ -176,6 +176,13 @@ export async function runReset(
     );
     store.deleteEntries("GroupRatio", retiredGroups);
     store.pruneGroups(liveGroups, new Set(), retiredGroups);
+    // Stock ships no "auto" user group; one under the sync's own label is the
+    // sync's, and goes once no auto group beyond the stock default is left.
+    if (
+      store.object("UserUsableGroups").auto === t("CORE.GROUPS.AUTO_LABEL") &&
+      store.autoGroups().every((g) => g === "default")
+    )
+      store.deleteEntries("UserUsableGroups", ["auto"]);
     for (const key of MODEL_OPTION_KEYS)
       store.deleteEntries(key, impactedModelNames);
     optionsUpdated.push(

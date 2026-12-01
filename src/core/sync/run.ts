@@ -300,10 +300,13 @@ export async function runSync(
     await reconcileSystemPrompt(target, reconciled, config);
     await reconcileDataPolicy(target, reconciled, config);
     throwIfRunAborted();
-    await updateGuestTokenIfConfigured(target, liveChannels);
+    // Guest model limits are a route of our gateway only.
+    if ((await target.ctx.caps()).syncRoutes)
+      await updateGuestTokenIfConfigured(target, liveChannels);
     timingMark("reconcile+token");
+    // On stock an admin channel's unpriced model is the admin's to price.
     const unpriced = (await OptionStore.load(target)).unpricedLiveModels(
-      liveChannels,
+      reconciled,
     );
     printPricingAudit(apply.pricing, unpriced);
     if (unpriced.length > 0)

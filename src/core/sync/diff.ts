@@ -1,5 +1,6 @@
 import { inferModelType } from "@core/catalog/constants/inference";
 import {
+  groupsOnChannels,
   matchesAnyPattern,
   modelsOnChannels,
   parseModelList,
@@ -7,7 +8,7 @@ import {
 import { forEachVendor } from "@core/catalog/constants/vendor-matchers";
 import type { RuntimeConfig } from "@core/config";
 import { readDataPolicy, type DataPolicy } from "@core/data-policy";
-import { OptionStore } from "@core/sync/option-store";
+import { BASE_GROUPS, OptionStore } from "@core/sync/option-store";
 import type {
   Channel,
   DesiredState,
@@ -19,8 +20,10 @@ import type {
   Vendor,
 } from "@core/types";
 import { MODEL_OPTION_FIELD, MODEL_OPTION_KEYS } from "@core/types";
+import { t } from "@server/i18n";
 import { consola } from "consola";
 import { deepEqual } from "fast-equals";
+import { createHash } from "node:crypto";
 import stringify from "safe-stable-stringify";
 
 function extractCapabilities(
@@ -276,6 +279,16 @@ function normalizeWorkflowTemplates(wf?: string): string | undefined {
   }
 }
 
+const KEY_FINGERPRINT = / ?\[k:[0-9a-f]{8}\]$/;
+const REMARK_MAX = 255;
+
+/** The remark with a short hash of the key at its end (stock new-api's remark holds 255 characters). */
+export function withKeyFingerprint(remark: string | undefined, key: string): string {
+  const tag = `[k:${createHash("sha256").update(key).digest("hex").slice(0, 8)}]`;
+  const base = (remark ?? "").replace(KEY_FINGERPRINT, "").slice(0, REMARK_MAX - tag.length - 1).trimEnd();
+  return base ? `${base} ${tag}` : tag;
+}
+
 function normalizeChannel(c: Channel): Omit<Channel, "id"> {
   return {
     name: c.name,
@@ -344,6 +357,23 @@ function buildManagedOptionValues(
   const unmanagedChannels = snapshot.channels.filter((ch) => !isManaged(ch));
   const protectedModels = modelsOnChannels(unmanagedChannels, all);
 
+  // On stock the sync shares the gateway with an admin. It prices only the names its
+  // own channels list: a bare name it derived priced a model only admin channels
+  // served. And it leaves every group an admin channel uses alone: a shared name at
+  // ratio 0 made that admin's models free.
+  const ownNames = snapshot.vanilla
+    ? modelsOnChannels(desired.channels, all)
+    : undefined;
+  const adminGroups = snapshot.vanilla
+    ? groupsOnChannels(unmanagedChannels, { enabledOnly: false })
+    : new Set<string>();
+  const ownPrices = (o: Record<string, unknown>): Record<string, unknown> =>
+    ownNames
+      ? Object.fromEntries(Object.entries(o).filter(([m]) => ownNames.has(m)))
+      : o;
+  const ownGroups = <V>(o: Record<string, V>): Record<string, V> =>
+    Object.fromEntries(Object.entries(o).filter(([g]) => !adminGroups.has(g)));
+
   const desiredModelsWithoutRatio = new Set<string>();
   for (const channel of desired.channels)
     for (const model of parseModelList(channel.models))
@@ -390,11 +420,17 @@ function buildManagedOptionValues(
     ),
   );
 
+  const adminAutoLabel = snapshot.vanilla
+    ? store.object("UserUsableGroups").auto
+    : undefined;
   store.mergeGroups({
-    ratio: opts.groupRatio,
-    usable: opts.userUsableGroups,
-    auto: opts.autoGroups,
+    ratio: ownGroups(opts.groupRatio),
+    usable: ownGroups(opts.userUsableGroups),
+    auto: opts.autoGroups.filter((g) => !adminGroups.has(g)),
   });
+  // An auto group the admin already offered keeps the admin's label.
+  if (adminAutoLabel !== undefined)
+    store.setEntries("UserUsableGroups", { auto: adminAutoLabel });
   for (const key of MODEL_OPTION_KEYS)
     store.replace(
       key,
@@ -402,7 +438,7 @@ function buildManagedOptionValues(
         mergeProtected(
           store.object(key),
           modelGuard,
-          opts[MODEL_OPTION_FIELD[key]],
+          ownPrices(opts[MODEL_OPTION_FIELD[key]]),
         ),
       ) ?? "{}",
     );
@@ -457,9 +493,51 @@ function buildVendorIdMap(vendors: Vendor[]): Record<string, number> {
 
 export function buildSyncDiff(
   config: RuntimeConfig,
-  desired: DesiredState,
+  planned: DesiredState,
   snapshot: TargetSnapshot,
 ): SyncDiff {
+  // On stock a group an admin channel already uses is the admin's: a sync channel
+  // placed there sat in a group the sync may not price or route, unreachable.
+  const adminGroups = snapshot.vanilla
+    ? groupsOnChannels(
+        snapshot.channels.filter(
+          (ch) => !(ch.tag && planned.managedProviders.has(ch.tag)),
+        ),
+        { enabledOnly: false },
+      )
+    : new Set<string>();
+  const shared = new Set<string>();
+  const inAdminGroup = (ch: Channel) => {
+    const hits = ch.group
+      .split(",")
+      .map((g) => g.trim())
+      .filter((g) => adminGroups.has(g) && !BASE_GROUPS.has(g));
+    for (const g of hits) shared.add(g);
+    return hits.length > 0;
+  };
+  const ownChannels = planned.channels.filter((ch) => !inAdminGroup(ch));
+  // A model only the dropped channels served is not created either.
+  const stillServed = modelsOnChannels(ownChannels, {
+    enabledOnly: false,
+    includeAliases: true,
+  });
+  const droppedOnly = modelsOnChannels(
+    planned.channels.filter(inAdminGroup),
+    { enabledOnly: false, includeAliases: true },
+  );
+  const desired: DesiredState = {
+    ...planned,
+    channels: ownChannels,
+    models: new Map(
+      [...planned.models].filter(
+        ([name]) => !droppedOnly.has(name) || stillServed.has(name),
+      ),
+    ),
+  };
+  if (shared.size > 0)
+    consola.warn(
+      t("CORE.SYNC.STOCK_SHARED_GROUPS", { groups: [...shared].sort().join(", ") }),
+    );
   // --only narrows the delete set but never widens it: a provider whose
   // discovery failed (or was throttled) drops out of desired.managedProviders
   // and must stay out here too, or a --only run deletes every lane it owns.
@@ -472,7 +550,10 @@ export function buildSyncDiff(
   const existingByName = new Map(snapshot.channels.map((ch) => [ch.name, ch]));
   const desiredByName = new Map(desired.channels.map((ch) => [ch.name, ch]));
 
-  for (const desiredChannel of desired.channels) {
+  for (const wanted of desired.channels) {
+    const desiredChannel = snapshot.vanilla
+      ? { ...wanted, remark: withKeyFingerprint(wanted.remark, wanted.key) }
+      : wanted;
     const existing = existingByName.get(desiredChannel.name);
     if (!existing) {
       channelOps.push({
@@ -482,6 +563,11 @@ export function buildSyncDiff(
       });
       continue;
     }
+    // Stock never returns a channel key, so every channel read back as changed and
+    // was rewritten each run; the fingerprint in the remark stands in for it.
+    const comparable = snapshot.vanilla
+      ? { ...existing, key: desiredChannel.key }
+      : existing;
     const normalizedDesired = { ...desiredChannel, id: existing.id };
     normalizedDesired.setting = mergeSettingCapabilities(
       existing.setting,
@@ -491,9 +577,12 @@ export function buildSyncDiff(
     // on probe result). Preserve the live status on update so a sync never
     // clobbers an auto-enabled rate-limited channel back to disabled.
     normalizedDesired.status = existing.status;
+    // Stock stores 1 for a channel created without auto_ban and reads it back.
+    if (snapshot.vanilla && normalizedDesired.auto_ban === undefined)
+      normalizedDesired.auto_ban = existing.auto_ban;
     if (
       !deepEqual(
-        normalizeChannel(existing),
+        normalizeChannel(comparable),
         normalizeChannel(normalizedDesired),
       )
     )

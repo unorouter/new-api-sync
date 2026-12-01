@@ -1047,8 +1047,8 @@ export async function runMetadataSync(
   // Keep the guest token's allowed-models in step with the served `:free`
   // catalog. Deliberately NOT freeNames: that list is inScope-filtered, and
   // model_limits is a wholesale overwrite, so a scoped run would evict every
-  // free model outside its scope.
-  await updateGuestTokenIfConfigured(target, channels);
+  // free model outside its scope. Guest model limits are a route of our gateway only.
+  if (!vanilla) await updateGuestTokenIfConfigured(target, channels);
 
   return result;
 }

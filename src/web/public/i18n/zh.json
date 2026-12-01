@@ -550,7 +550,8 @@
       "VENDOR_CREATED": "已创建供应商 \"{name}\"（id={id}，图标={icon}）",
       "VENDOR_CREATE_FAILED": "创建供应商 \"{name}\" 失败",
       "ICON_NONE": "无",
-      "DEAD_GROUPS_PRUNED": "已从 UserUsableGroups/AutoGroups 清理 {count} 个失效分组：{names}"
+      "DEAD_GROUPS_PRUNED": "已从 UserUsableGroups/AutoGroups 清理 {count} 个失效分组：{names}",
+      "STOCK_SHARED_GROUPS": "已跳过分组 {groups}：本网关上有管理员渠道使用相同名称，因此同步不会在这些分组中发布自己的渠道，也不会为其设置倍率。请重命名其中一方后再发布。"
     },
     "METADATA": {
       "OPENROUTER_FETCH_FAILED": "获取 OpenRouter 模型描述失败",
