@@ -184,8 +184,9 @@ merges it in at start and pushes at end. Without `verdictStore` the sync is loca
 the local file at once, so a killed run keeps what it probed.
 
 TTLs. Functional pass 7 days, functional fail 24h (2h on 429, 5xx or timeout). Authenticity pass 12h
-(`authenticityPassTtlHours` overrides, a7 uses 4). Pass lifetimes of 24h or more stretch with `passStreak`
-up to 720h. Authenticity fails start at 24h, double per failed retest and become permanent at the third
+(`authenticityPassTtlHours` overrides, a7 uses 4). `authenticityPassStreakHours` steps a short base up by
+pass streak (a7 8h from 8 passes, 12h from 16). Without it, pass lifetimes of 24h or more stretch with
+`passStreak` up to 720h. Both the run pipeline and `metadata` load these through `setAuthenticityPassLifetimes`. Authenticity fails start at 24h, double per failed retest and become permanent at the third
 (`authFailStrikes`). Unblock by deleting the key from the cache. A verdict is per merchant and model. `blockSellerAfterFails` on the a7 block drops
 every listing of a merchant with that many permanent fails across its models.
 

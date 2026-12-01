@@ -60,6 +60,7 @@ import {
   loadVerdictCache,
   pushVerdictCache,
   saveVerdictCache,
+  setAuthenticityPassLifetimes,
 } from "@core/testing/verdict-cache";
 import { reverifyLiveLanes } from "@core/vendors/a7/reverify";
 import {
@@ -1072,6 +1073,7 @@ async function reverifyLanes(
     : null;
   await loadVerdictCache(verdicts ?? undefined);
   setLedgerCostFactors(config.providers);
+  setAuthenticityPassLifetimes(config.providers);
   await loadAnswerFingerprints(verdicts ?? undefined);
   await loadLaneKeys(
     verdicts ?? undefined,

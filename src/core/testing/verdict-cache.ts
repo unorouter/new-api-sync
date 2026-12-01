@@ -172,13 +172,31 @@ export const AUTHENTICITY_PASS_TTL_HOURS = 12;
 
 // Per-upstream override (provider authenticityPassTtlHours), keyed by host.
 const authenticityPassTtlByHost = new Map<string, number>();
+// Per-upstream [min passes in a row, hours] steps, ascending (authenticityPassStreakHours).
+const authenticityPassStreakByHost = new Map<string, [number, number][]>();
 
-export function setAuthenticityPassTtlByHost(
-  entries: Map<string, number>,
+/** Loaded by every job that reads a pass lifetime: the metadata cron's reverify ran on the 12h default while a7 asked for 4h. */
+export function setAuthenticityPassLifetimes(
+  providers: readonly {
+    baseUrl?: string;
+    authenticityPassTtlHours?: number;
+    authenticityPassStreakHours?: Record<string, number>;
+  }[],
 ): void {
   authenticityPassTtlByHost.clear();
-  for (const [url, hours] of entries)
-    authenticityPassTtlByHost.set(hostOf(url), hours);
+  authenticityPassStreakByHost.clear();
+  for (const p of providers) {
+    if (!p.baseUrl) continue;
+    if (p.authenticityPassTtlHours)
+      authenticityPassTtlByHost.set(hostOf(p.baseUrl), p.authenticityPassTtlHours);
+    if (p.authenticityPassStreakHours)
+      authenticityPassStreakByHost.set(
+        hostOf(p.baseUrl),
+        Object.entries(p.authenticityPassStreakHours)
+          .map(([min, hours]): [number, number] => [Number(min), hours])
+          .sort((a, b) => a[0] - b[0]),
+      );
+  }
 }
 
 export function authenticityPassTtlHours(baseUrl?: string): number {
@@ -256,6 +274,15 @@ export function authenticityPassLifetimeMs(
   baseUrl?: string,
 ): number {
   const base = authenticityPassTtlHours(baseUrl);
+  // A fast cadence keeps its own steps: after 16 passes in a row an a7 lane failed
+  // its next check 2% of the time against 49% after one (30 days to 2026-12-01).
+  const steps = baseUrl ? authenticityPassStreakByHost.get(hostOf(baseUrl)) : undefined;
+  if (steps) {
+    const streak = Math.max(entry.passStreak ?? 1, 1);
+    let hours = base;
+    for (const [min, h] of steps) if (streak >= min) hours = h;
+    return hours * 60 * 60 * 1000;
+  }
   if (base < STREAK_MIN_BASE_HOURS) return base * 60 * 60 * 1000;
   const streak = Math.max(entry.passStreak ?? 1, 1);
   const factor = Math.min(2 ** (streak - 1), STREAK_MAX_FACTOR);

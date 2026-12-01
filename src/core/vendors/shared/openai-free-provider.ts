@@ -35,6 +35,7 @@ import {
 } from "../newapi/effort-variants";
 import { buildCapabilityMap, passthroughExposed } from "./capability-map";
 import { discoverModels } from "./generic-discovery";
+import { recordReplyCostRun } from "./cost-tracker";
 import { partitionByVendor } from "./partition";
 
 export interface OpenAIFreeDiscovery {
@@ -247,6 +248,7 @@ export async function processOpenAICompatibleFreeProvider(
   };
   const offers: UpstreamOffer[] = [];
   const endpointMetadata = { endpointPaths: new Map() };
+  const costFrom = Math.floor(Date.now() / 1000);
 
   try {
     const discovered = await discoverOpenAICompatibleModels(providerConfig);
@@ -454,6 +456,10 @@ export async function processOpenAICompatibleFreeProvider(
     report.success = true;
   } catch (error) {
     report.error = error instanceof Error ? error.message : String(error);
+  } finally {
+    // Free lanes cost nothing; a paid one is priced by its own replies when they say so.
+    if ((providerConfig.paidModels?.length ?? 0) > 0 && !ctx.dryRun)
+      recordReplyCostRun(name, providerConfig.baseUrl, costFrom);
   }
   return { report, offers, endpointMetadata };
 }

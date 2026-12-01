@@ -31,7 +31,7 @@ import type { OpenRouterProviderConfig } from "@core/validations/config";
 import { t } from "@server/i18n";
 import { consola } from "consola";
 import { buildCapabilityMap, lowercaseExposed } from "../shared/capability-map";
-import { withCostTracking } from "../shared/cost-tracker";
+import { recordReplyCostRun, withCostTracking } from "../shared/cost-tracker";
 import { partitionByVendor } from "../shared/partition";
 import {
   discoverOpenRouterFreeModels,
@@ -229,6 +229,7 @@ export async function processOpenRouterProvider(
   };
   const offers: UpstreamOffer[] = [];
   const endpointMetadata = { endpointPaths: new Map() };
+  const costFrom = Math.floor(Date.now() / 1000);
 
   await withCostTracking(
     name,
@@ -679,5 +680,9 @@ export async function processOpenRouterProvider(
       }
     },
   );
+  // Every OpenRouter reply carries its own usage.cost; the balance bracket also
+  // moves with customer traffic on the same account, so it never measured the probes.
+  if (!ctx.dryRun)
+    recordReplyCostRun(name, providerConfig.baseUrl, costFrom);
   return { report, offers, endpointMetadata };
 }

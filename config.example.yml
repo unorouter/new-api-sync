@@ -218,6 +218,12 @@ providers:
   # - type: a7
   #   name: a7
   #   authenticityPassTtlHours: 4
+  #   # A lane that keeps passing is re-probed less often: once its pass streak
+  #   # reaches a key, the pass lasts that many hours. A fail or a moved tokenizer
+  #   # fingerprint resets the streak to the base above.
+  #   authenticityPassStreakHours:
+  #     "8": 8
+  #     "16": 12
   # metadataReprice (newapi and a7 blocks) lets `sync metadata` re-price the names the
   # provider publishes; reverify (a7) re-probes its live lanes whose authenticity pass
   # is stale on the metadata cron, reverifyConcurrency at once (default

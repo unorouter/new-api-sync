@@ -53,7 +53,7 @@ export async function recordRelayProbeCostRun(
     );
 }
 
-/** Start/end balance bracket. null → skip silently. body errors propagate. */
+/** Start/end balance bracket, logged only: the balance also moves with customer traffic. null skips it. body errors propagate. */
 export async function withCostTracking<T>(
   providerName: string,
   fetchBalance: () => Promise<number | null>,
@@ -81,7 +81,6 @@ export async function withCostTracking<T>(
     const finalBalance = await fetchBalance();
     if (finalBalance !== null) {
       const cost = startBalance - finalBalance;
-      recordProviderCost(providerName, cost);
       consola.info(
         cost > 0
           ? t("CORE.PROVIDER.BALANCE_WITH_COST", {
