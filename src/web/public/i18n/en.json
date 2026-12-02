@@ -578,7 +578,10 @@
       "DATA_POLICY_SUMMARY": "[metadata] reconciled data_policy on {count} channels",
       "FREE_PRICING_SYNCED": "[metadata] priced {count} :free models at ratio 0 ({changed} updated)",
       "UPSTREAM_PRICING_SYNCED": "[metadata] priced {count} upstream models on current channels ({changed} updated)",
-      "GRID_COLLAPSED": "[metadata] collapsed {count} grid models to flat max-price ({changed} updated)"
+      "GRID_COLLAPSED": "[metadata] collapsed {count} grid models to flat max-price ({changed} updated)",
+      "DRY_RUN_WOULD": "[dry-run] would {action}",
+      "DRY_RUN_REVERIFY_SKIPPED": "[dry-run] skipped re-verify of live lanes, it probes upstreams",
+      "DRY_RUN_DONE": "[dry-run] nothing was written, every \"would\" line above is what a real run does"
     },
     "TESTER": {
       "AUTHENTICITY_ADDED": "[authenticity-blacklist] Added {key}: {reason}",

@@ -113,6 +113,7 @@ import { MARKETPLACE_KINDS } from "@core/vendors/shared/fallback-lanes";
 import type { Channel, ModelMeta, TargetSnapshot, Vendor } from "@core/types";
 import { MODEL_OPTION_FIELD, MODEL_OPTION_KEYS } from "@core/types";
 import { NewApiClient } from "@core/vendors/newapi/client";
+import { DryRunClient } from "@core/vendors/newapi/dry-run-client";
 import { recordRelayProbeCostRun } from "@core/vendors/shared/cost-tracker";
 import { realizedMarketplaceRatios } from "@core/pricing/realized-marketplace";
 import { t } from "@server/i18n";
@@ -710,7 +711,10 @@ export async function runMetadataSync(
   opts?: { dryRun?: boolean },
 ): Promise<MetadataSyncResult> {
   const startedAt = Date.now();
-  const target = new NewApiClient(config.target, "target");
+  const dryRun = opts?.dryRun === true;
+  const target = dryRun
+    ? new DryRunClient(config.target, "target")
+    : new NewApiClient(config.target, "target");
   const health = await target.healthCheck();
   if (!health.ok)
     throw new Error(
@@ -735,15 +739,9 @@ export async function runMetadataSync(
     optionErrors: [],
   };
 
-  // Dry-run previews the one metadata step that renames gateway rows (the
-  // groupMapping pass) and writes nothing; the remaining steps are idempotent
-  // re-seeds a normal run performs.
-  if (opts?.dryRun) {
-    const plan = planGroupRenames(await target.listChannels(), config);
-    printGroupRenamePlan(plan);
-    result.renamedGroups = plan.renames.length;
+  if (dryRun) {
+    printGroupRenamePlan(planGroupRenames(await target.listChannels(), config));
     result.dryRun = true;
-    return result;
   }
 
   const filter = config.modelFilter ?? [];
@@ -984,12 +982,15 @@ export async function runMetadataSync(
     vanilla: !(await target.ctx.caps()).syncRoutes,
   };
   await syncUpstreamPricing(store, config, snap, inScope, target);
-  await reverifyLanes(
-    target,
-    config,
-    startedAt + REVERIFY_START_BEFORE_MS,
-    startedAt + REVERIFY_FINISH_BEFORE_MS,
-  );
+  // Re-verify sends live probes and disables lanes on a fail, so a preview skips it.
+  if (dryRun) consola.info(t("CORE.METADATA.DRY_RUN_REVERIFY_SKIPPED"));
+  else
+    await reverifyLanes(
+      target,
+      config,
+      startedAt + REVERIFY_START_BEFORE_MS,
+      startedAt + REVERIFY_FINISH_BEFORE_MS,
+    );
 
   try {
     const realized = await realizedMarketplaceRatios(config, channels);
@@ -1428,12 +1429,7 @@ function syncRateLimitOptions(
 }
 
 export function printMetadataSummary(result: MetadataSyncResult): void {
-  if (result.dryRun) {
-    consola.info(
-      `[metadata] dry-run: ${result.renamedGroups} group rename(s) planned, nothing written`,
-    );
-    return;
-  }
+  if (result.dryRun) consola.info(t("CORE.METADATA.DRY_RUN_DONE"));
   consola.success(
     t("CORE.METADATA.RESEED_DONE", {
       patched: result.patched,

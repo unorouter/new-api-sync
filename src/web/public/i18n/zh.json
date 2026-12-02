@@ -578,7 +578,10 @@
       "DATA_POLICY_SUMMARY": "[metadata] 已在 {count} 个渠道上同步 data_policy",
       "FREE_PRICING_SYNCED": "[metadata] 已将 {count} 个 :free 模型定价为倍率 0（更新 {changed} 个）",
       "UPSTREAM_PRICING_SYNCED": "[metadata] 已为当前渠道的 {count} 个上游模型定价（更新 {changed} 个）",
-      "GRID_COLLAPSED": "[metadata] 已将 {count} 个网格定价模型折叠为统一最高价（更新 {changed} 个）"
+      "GRID_COLLAPSED": "[metadata] 已将 {count} 个网格定价模型折叠为统一最高价（更新 {changed} 个）",
+      "DRY_RUN_WOULD": "[dry-run] 将会{action}",
+      "DRY_RUN_REVERIFY_SKIPPED": "[dry-run] 已跳过在线渠道复检（会实际探测上游）",
+      "DRY_RUN_DONE": "[dry-run] 未写入任何内容，上面每条“将会”就是正式运行会做的事"
     },
     "TESTER": {
       "AUTHENTICITY_ADDED": "[真伪黑名单] 已添加 {key}：{reason}",
