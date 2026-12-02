@@ -283,9 +283,15 @@ const KEY_FINGERPRINT = / ?\[k:[0-9a-f]{8}\]$/;
 const REMARK_MAX = 255;
 
 /** The remark with a short hash of the key at its end (stock new-api's remark holds 255 characters). */
-export function withKeyFingerprint(remark: string | undefined, key: string): string {
+export function withKeyFingerprint(
+  remark: string | undefined,
+  key: string,
+): string {
   const tag = `[k:${createHash("sha256").update(key).digest("hex").slice(0, 8)}]`;
-  const base = (remark ?? "").replace(KEY_FINGERPRINT, "").slice(0, REMARK_MAX - tag.length - 1).trimEnd();
+  const base = (remark ?? "")
+    .replace(KEY_FINGERPRINT, "")
+    .slice(0, REMARK_MAX - tag.length - 1)
+    .trimEnd();
   return base ? `${base} ${tag}` : tag;
 }
 
@@ -521,10 +527,10 @@ export function buildSyncDiff(
     enabledOnly: false,
     includeAliases: true,
   });
-  const droppedOnly = modelsOnChannels(
-    planned.channels.filter(inAdminGroup),
-    { enabledOnly: false, includeAliases: true },
-  );
+  const droppedOnly = modelsOnChannels(planned.channels.filter(inAdminGroup), {
+    enabledOnly: false,
+    includeAliases: true,
+  });
   const desired: DesiredState = {
     ...planned,
     channels: ownChannels,
@@ -536,7 +542,9 @@ export function buildSyncDiff(
   };
   if (shared.size > 0)
     consola.warn(
-      t("CORE.SYNC.STOCK_SHARED_GROUPS", { groups: [...shared].sort().join(", ") }),
+      t("CORE.SYNC.STOCK_SHARED_GROUPS", {
+        groups: [...shared].sort().join(", "),
+      }),
     );
   // --only narrows the delete set but never widens it: a provider whose
   // discovery failed (or was throttled) drops out of desired.managedProviders

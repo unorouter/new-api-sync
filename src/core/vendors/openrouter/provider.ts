@@ -682,7 +682,6 @@ export async function processOpenRouterProvider(
   );
   // Every OpenRouter reply carries its own usage.cost; the balance bracket also
   // moves with customer traffic on the same account, so it never measured the probes.
-  if (!ctx.dryRun)
-    recordReplyCostRun(name, providerConfig.baseUrl, costFrom);
+  if (!ctx.dryRun) recordReplyCostRun(name, providerConfig.baseUrl, costFrom);
   return { report, offers, endpointMetadata };
 }

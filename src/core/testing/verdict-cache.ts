@@ -188,7 +188,10 @@ export function setAuthenticityPassLifetimes(
   for (const p of providers) {
     if (!p.baseUrl) continue;
     if (p.authenticityPassTtlHours)
-      authenticityPassTtlByHost.set(hostOf(p.baseUrl), p.authenticityPassTtlHours);
+      authenticityPassTtlByHost.set(
+        hostOf(p.baseUrl),
+        p.authenticityPassTtlHours,
+      );
     if (p.authenticityPassStreakHours)
       authenticityPassStreakByHost.set(
         hostOf(p.baseUrl),
@@ -276,7 +279,9 @@ export function authenticityPassLifetimeMs(
   const base = authenticityPassTtlHours(baseUrl);
   // A fast cadence keeps its own steps: after 16 passes in a row an a7 lane failed
   // its next check 2% of the time against 49% after one (30 days to 2026-12-01).
-  const steps = baseUrl ? authenticityPassStreakByHost.get(hostOf(baseUrl)) : undefined;
+  const steps = baseUrl
+    ? authenticityPassStreakByHost.get(hostOf(baseUrl))
+    : undefined;
   if (steps) {
     const streak = Math.max(entry.passStreak ?? 1, 1);
     let hours = base;
