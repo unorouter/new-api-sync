@@ -133,6 +133,7 @@ export const VENDOR_MATCHERS: Record<string, VendorMatcher> = {
   morph: { modelPatterns: ["morph-"], strongPatterns: ["morph-"], nameAliases: ["morph","morphllm"], displayName: "Morph", icon: "Morph.Color" },
   lgai: { modelPatterns: ["exaone"], strongPatterns: ["exaone"], nameAliases: ["lg ai research","lg ai","exaone"], displayName: "LG AI Research", icon: "LG.Color" },
   tagflow: { modelPatterns: ["tagflow"], strongPatterns: ["tagflow"], nameAliases: ["tagflow","tagflow ai"], displayName: "Tagflow AI" },
+  bilibili: { modelPatterns: ["index-translate","index-nailong","index-homura","index-echo"], strongPatterns: ["index-translate","index-nailong","index-homura","index-echo"], nameAliases: ["bilibili","index-translate"], displayName: "Bilibili", icon: "Bilibili.Color" },
   typhoon: { modelPatterns: ["typhoon"], strongPatterns: ["typhoon"], nameAliases: ["typhoon","opentyphoon","scb 10x","scb10x"], displayName: "Typhoon" },
   utterproject: { modelPatterns: ["eurollm"], strongPatterns: ["eurollm"], nameAliases: ["utter-project","utter project","eurollm"], displayName: "EuroLLM" },
   dictail: { modelPatterns: ["dictalm"], strongPatterns: ["dictalm"], nameAliases: ["dicta-il","dicta","dictalm"], displayName: "Dicta" },
