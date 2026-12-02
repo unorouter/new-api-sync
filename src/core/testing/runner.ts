@@ -330,6 +330,16 @@ const REASONING_PROMPT =
 // Real glm-5.3 thinks about 1500 characters on this prompt; a7:5367 sent 30
 // and passed while "> 0" was the bar.
 const MIN_REASONING_CHARS = 100;
+// A second, unrelated question: real reasoning differs with the prompt, a placeholder
+// pasted into the reasoning field does not. An a7 neon seller sent the same coding-agent
+// sentence as "thinking" on every request, 0 reasoning tokens over 2,888 (2026-12-02).
+const CANNED_CHECK_PROMPT =
+  "A train leaves at 9:40 and arrives at 13:15. How long is the trip? Think it through step by step, then answer.";
+const CANNED_REASONING_REASON = "canned-reasoning";
+const sameReasoning = (a: string, b: string): boolean => {
+  const norm = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
+  return norm(a).length >= MIN_REASONING_CHARS && norm(a) === norm(b);
+};
 
 const mkDetail = (
   model: string,
@@ -561,6 +571,7 @@ async function testModels(opts: {
         const mustReason =
           matchesAnyPattern(bareModel, reasoningGlobs) &&
           !reasoningWhitelisted(prefix, bareModel);
+        let cannedReasoning = false;
         const probeReasoning = async (): Promise<boolean | null> => {
           if (!isText || opts.channelType === CHANNEL_TYPES.ANTHROPIC)
             return null;
@@ -574,20 +585,21 @@ async function testModels(opts: {
             (known.visible || known.withEffort === true)
           )
             return true;
-          let ask: (effort: boolean) => Promise<ReasoningProbe>;
+          let ask: (
+            effort: boolean,
+            prompt?: string,
+          ) => Promise<ReasoningProbe>;
           let callerSetEffort = false;
           if (opts.channelType === CHANNEL_TYPES.GEMINI) {
             // Native wire: thoughts are only returned when asked for, which is
             // what the gateway sends when a client requests reasoning.
-            ask = (effort) =>
+            ask = (effort, prompt = REASONING_PROMPT) =>
               testReasoningRequest(
                 {
                   url: `${reqOpts.baseUrl}/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${reqOpts.apiKey}`,
                   headers: { "Content-Type": "application/json" },
                   body: {
-                    contents: [
-                      { role: "user", parts: [{ text: REASONING_PROMPT }] },
-                    ],
+                    contents: [{ role: "user", parts: [{ text: prompt }] }],
                     generationConfig: {
                       maxOutputTokens: 2000,
                       ...(effort && {
@@ -605,13 +617,13 @@ async function testModels(opts: {
             const cfg = withExtraBody(base);
             const body = { ...(cfg.body as Record<string, unknown>) };
             callerSetEffort = body.reasoning_effort !== undefined;
-            ask = (effort) =>
+            ask = (effort, prompt = REASONING_PROMPT) =>
               testReasoningRequest(
                 {
                   ...cfg,
                   body: {
                     ...body,
-                    messages: [{ role: "user", content: REASONING_PROMPT }],
+                    messages: [{ role: "user", content: prompt }],
                     max_tokens: 2000,
                     stream: true,
                     stream_options: { include_usage: true },
@@ -629,6 +641,25 @@ async function testModels(opts: {
             return null;
           }
           const visible = probe.reasoningChars >= MIN_REASONING_CHARS;
+          if (visible) {
+            const other = await ask(false, CANNED_CHECK_PROMPT);
+            if (
+              other.status === 200 &&
+              sameReasoning(probe.reasoningText, other.reasoningText)
+            ) {
+              cannedReasoning = true;
+              recordReasoning(blacklistKey, {
+                visible: false,
+                chars: probe.reasoningChars,
+                tokens: probe.reasoningTokens,
+                withEffort: false,
+              });
+              consola.warn(
+                `[${prefix}] ${model}: ${t("CORE.TESTER.REASONING_CANNED", { chars: probe.reasoningChars })}`,
+              );
+              return false;
+            }
+          }
           // Whether an explicit effort unlocks it tells which lanes need the
           // caller to ask for reasoning; only the plain answer is judged.
           let withEffort: boolean | undefined;
@@ -664,6 +695,14 @@ async function testModels(opts: {
         // like a substituted model: an authenticity fail that expires.
         // The lane must be able to think: on a plain request or when asked.
         const failsReasoning = (thinks: boolean | null): boolean => {
+          if (cannedReasoning) {
+            setAuthenticityVerdict(
+              blacklistKey,
+              "fail",
+              CANNED_REASONING_REASON,
+            );
+            return true;
+          }
           if (thinks === true) clearReasoningFail(blacklistKey);
           if (!mustReason || thinks !== false) return false;
           consola.warn(

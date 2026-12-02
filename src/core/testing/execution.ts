@@ -357,6 +357,8 @@ export interface ReasoningProbe {
   status?: number;
   reasoningChars: number;
   reasoningTokens: number | null;
+  /** The reasoning itself, so two probes with different prompts can be compared. */
+  reasoningText: string;
   contentChars: number;
   error?: string;
 }
@@ -369,6 +371,7 @@ export async function testReasoningRequest(
   const out: ReasoningProbe = {
     reasoningChars: 0,
     reasoningTokens: null,
+    reasoningText: "",
     contentChars: 0,
   };
   try {
@@ -392,8 +395,7 @@ export async function testReasoningRequest(
         const parts = frame.candidates?.[0]?.content?.parts;
         if (Array.isArray(parts)) {
           for (const part of parts) {
-            if (part.thought)
-              out.reasoningChars += String(part.text ?? "").length;
+            if (part.thought) out.reasoningText += String(part.text ?? "");
             else answer += String(part.text ?? "");
           }
           const thoughts = frame.usageMetadata?.thoughtsTokenCount;
@@ -401,9 +403,9 @@ export async function testReasoningRequest(
           continue;
         }
         const delta = frame.choices?.[0]?.delta ?? {};
-        out.reasoningChars += String(
+        out.reasoningText += String(
           delta.reasoning_content ?? delta.reasoning ?? "",
-        ).length;
+        );
         answer += String(delta.content ?? "");
         const tokens = frame.usage?.completion_tokens_details?.reasoning_tokens;
         if (typeof tokens === "number") out.reasoningTokens = tokens;
@@ -411,7 +413,8 @@ export async function testReasoningRequest(
     }
     // Relays that fold thinking into the text still prove it thinks.
     const inline = answer.match(/<think>([\s\S]*?)(<\/think>|$)/);
-    out.reasoningChars += inline?.[1]?.length ?? 0;
+    out.reasoningText += inline?.[1] ?? "";
+    out.reasoningChars = out.reasoningText.length;
     out.contentChars = answer.length - (inline?.[0].length ?? 0);
     return out;
   } catch (err) {

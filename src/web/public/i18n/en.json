@@ -602,6 +602,7 @@
       "MODELS_TESTING_SKIPPED": "[{provider}] {count} models (testing skipped)",
       "TOKENIZER_DRIFT": "tokenizer delta moved {from} -> {to}: backend changed, cached pass void this run",
       "REASONING_VISIBLE": "reasoning visible ({chars} chars, {tokens} reasoning tokens)",
+      "REASONING_CANNED": "canned reasoning: the same {chars} characters of \"thinking\" on two unrelated prompts, a placeholder instead of real reasoning",
       "REASONING_EFFORT_ONLY": "reasoning only with reasoning_effort set (none on a plain request)",
       "REASONING_NONE": "no visible reasoning ({tokens} reasoning tokens)",
       "REASONING_UNMEASURED": "reasoning probe unmeasured (HTTP {status})",
