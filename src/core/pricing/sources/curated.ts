@@ -879,6 +879,51 @@ const CURATED: Record<string, SourceMetadata> = {
     supportsVision: true,
     supportsTools: true,
   },
+  "or-glm-5.4": {
+    releaseDate: iso("2026-12-02"),
+    contextWindow: 1_000_000,
+    maxInputTokens: 1_000_000,
+    maxOutputTokens: 262_144,
+    series: "GLM",
+    isReasoning: true,
+    supportsTools: true,
+  },
+  // Bilibili IndexTeam, Qwen3.5 based translation models (huggingface.co/IndexTeam).
+  "index-translate-2b": {
+    releaseDate: iso("2026-09-28"),
+    contextWindow: 262_144,
+    series: "Index",
+  },
+  "index-translate-9b": {
+    releaseDate: iso("2026-09-28"),
+    contextWindow: 262_144,
+    series: "Index",
+  },
+  "index-translate-35b-a3b": {
+    releaseDate: iso("2026-10-02"),
+    contextWindow: 262_144,
+    series: "Index",
+  },
+  "index-nailong-2b": {
+    releaseDate: iso("2026-09-28"),
+    contextWindow: 262_144,
+    series: "Index",
+  },
+  "index-nailong-9b": {
+    releaseDate: iso("2026-09-28"),
+    contextWindow: 262_144,
+    series: "Index",
+  },
+  "index-homura-2b": {
+    releaseDate: iso("2026-09-28"),
+    contextWindow: 262_144,
+    series: "Index",
+  },
+  "index-homura-9b": {
+    releaseDate: iso("2026-09-28"),
+    contextWindow: 262_144,
+    series: "Index",
+  },
   // Apodex 1.1 Mini (OpenRouter apodex/apodex-1.1-mini:free, 2026-10-01).
   "apodex-1.1-mini": {
     releaseDate: iso("2026-10-01"),
