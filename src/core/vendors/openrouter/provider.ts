@@ -437,23 +437,27 @@ export async function processOpenRouterProvider(
             "other",
           );
           for (const [vendor, vendorResolutions] of byVendor) {
-            const offerModels: OfferModel[] = vendorResolutions.map((r) => ({
-              exposed: r.exposed,
-              upstream: reverseMapping[r.exposed] ?? r.upstream,
-              modelType: "text",
-              testDetail: details.find((d) => d.model === r.upstream),
-              isFree: true,
-              paramOverride: JSON.stringify({
-                provider: {
-                  ...FREE_ONLY_PROVIDER,
-                  only: catalogue.freeProviders.get(r.upstream) ?? [],
-                  allow_fallbacks: false,
-                },
-                ...(thinkingDisabled(r)
-                  ? unsupportedParamOps(undefined, true, true)
-                  : {}),
-              }),
-            }));
+            const offerModels: OfferModel[] = vendorResolutions.map((r) => {
+              const freeHosts = catalogue.freeProviders.get(r.upstream) ?? [];
+              return {
+                exposed: r.exposed,
+                upstream: reverseMapping[r.exposed] ?? r.upstream,
+                modelType: "text",
+                testDetail: details.find((d) => d.model === r.upstream),
+                isFree: true,
+                paramOverride: JSON.stringify({
+                  provider: {
+                    ...FREE_ONLY_PROVIDER,
+                    // OpenRouter answers 404 to an empty list; max_price alone keeps it free.
+                    ...(freeHosts.length > 0 ? { only: freeHosts } : {}),
+                    allow_fallbacks: false,
+                  },
+                  ...(thinkingDisabled(r)
+                    ? unsupportedParamOps(undefined, true, true)
+                    : {}),
+                }),
+              };
+            });
             offers.push({
               provider: name,
               providerKind: "openrouter",
