@@ -924,6 +924,29 @@ const CURATED: Record<string, SourceMetadata> = {
     contextWindow: 262_144,
     series: "Index",
   },
+  // Recursive Flint, 40B MoE coding model (huggingface.co/RecursiveSI/flint).
+  "flint-v1.0": {
+    releaseDate: iso("2026-10-21"),
+    contextWindow: 262_144,
+    series: "Flint",
+    supportsTools: true,
+  },
+  "flint-40b": {
+    releaseDate: iso("2026-10-21"),
+    contextWindow: 262_144,
+    series: "Flint",
+    supportsTools: true,
+  },
+  "flint-v1.1": {
+    releaseDate: iso("2026-12-02"),
+    contextWindow: 262_144,
+    series: "Flint",
+    supportsTools: true,
+  },
+  "mistral-embed": {
+    releaseDate: iso("2023-12-11"),
+    contextWindow: 8_192,
+  },
   // Apodex 1.1 Mini (OpenRouter apodex/apodex-1.1-mini:free, 2026-10-01).
   "apodex-1.1-mini": {
     releaseDate: iso("2026-10-01"),
