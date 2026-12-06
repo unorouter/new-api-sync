@@ -22,7 +22,10 @@ import {
 } from "ai-model-verifier";
 import type { MakerId } from "ai-model-verifier/makers";
 import { normalizeModelId } from "ai-model-verifier/models";
-import type { TokenizerFingerprintResult } from "ai-model-verifier/rules";
+import {
+  WRAPPED_DELTA,
+  type TokenizerFingerprintResult,
+} from "ai-model-verifier/rules";
 import { toBareName } from "@core/catalog/bare-name";
 import {
   answerFingerprintDue,
@@ -36,11 +39,13 @@ import { recordReplyCost } from "./probe-cost";
 import { recordProbeRequestId } from "./probe-ids";
 import type { AuthenticityProbeLog } from "./types";
 import {
+  failUpstreamGroup,
   getVerdict,
   isAuthenticityFailFresh,
   isAuthenticityPassFresh,
   recordObservation,
   setAuthenticityVerdict,
+  upstreamGroupOf,
 } from "./verdict-cache";
 
 export const authenticityProbeAccumulator = new Map<
@@ -48,8 +53,30 @@ export const authenticityProbeAccumulator = new Map<
   AuthenticityProbeLog[]
 >();
 
+// Upstream groups caught behind a hidden prompt this run, with the reason
+// their remaining lanes fail on.
+const wrappedGroups = new Map<string, string>();
+
 export function resetAuthenticityProbes(): void {
   authenticityProbeAccumulator.clear();
+  wrappedGroups.clear();
+}
+
+// A hidden prompt is the group's wrapper, not one model's: every lane behind it
+// carries the same prompt and the same bill.
+function failWrappedGroup(key: string, reason: string): void {
+  const group = upstreamGroupOf(key);
+  if (!group || wrappedGroups.has(group)) return;
+  const groupReason = `upstream group of ${key}: ${reason}`;
+  wrappedGroups.set(group, groupReason);
+  const hit = failUpstreamGroup(key, groupReason);
+  consola.warn(
+    t("CORE.TESTER.AUTHENTICITY_GROUP_FAIL", {
+      group,
+      key,
+      count: hit.length,
+    }),
+  );
 }
 
 export const isAuthenticityBlacklisted = (key: string): boolean =>
@@ -388,6 +415,12 @@ export async function runAuthenticity(
   // on the record and nothing else.
   // A rule named in `only` runs even with its check off, so a warm lane drops
   // the battery and the rule judging it from the list rather than only from `checks`.
+  const group = upstreamGroupOf(opts.logKey);
+  const groupReason = group ? wrappedGroups.get(group) : undefined;
+  if (groupReason) {
+    setAuthenticityVerdict(opts.logKey, "fail", groupReason);
+    return { authentic: false };
+  }
   const battery = opts.ladder && answerFingerprintDue(opts.logKey);
   const only: RuleId[] = [
     ...(opts.ladder
@@ -419,10 +452,31 @@ export async function runAuthenticity(
       : {},
   });
   const fingerprint = run.reports.tokenizerFingerprint;
-  if (!opts.ladder)
-    return { authentic: null, ...(fingerprint ? { fingerprint } : {}) };
-
   const observed = observedFor(opts.maker);
+  const wrapped =
+    (fingerprint?.delta ?? 0) > WRAPPED_DELTA
+      ? run.findings.find(
+          (f) =>
+            f.rule === "tokenizer-fingerprint" &&
+            f.severity === "fail" &&
+            !observed.has(f.rule),
+        )
+      : undefined;
+  if (wrapped) failWrappedGroup(opts.logKey, wrapped.reason);
+  // A cached pass runs the fingerprint alone, and a hidden prompt voids it.
+  if (!opts.ladder) {
+    if (!wrapped)
+      return { authentic: null, ...(fingerprint ? { fingerprint } : {}) };
+    setAuthenticityVerdict(opts.logKey, "fail", wrapped.reason);
+    consola.warn(
+      t("CORE.TESTER.AUTHENTICITY_ADDED", {
+        key: opts.logKey,
+        reason: wrapped.reason,
+      }),
+    );
+    return { authentic: false, ...(fingerprint ? { fingerprint } : {}) };
+  }
+
   const decisive: Finding | undefined = run.findings.find(
     (f) =>
       f.severity !== "note" &&

@@ -585,6 +585,7 @@
     },
     "TESTER": {
       "AUTHENTICITY_ADDED": "[authenticity-blacklist] Added {key}: {reason}",
+      "AUTHENTICITY_GROUP_FAIL": "[authenticity-blacklist] {key} bills a hidden prompt, failed {count} more lanes of upstream group {group}",
       "AUTHENTICITY_FAIL": "[authenticity] {model}: {rule}, {reason}, rejected",
       "AUTHENTICITY_PERMANENT": "[authenticity] {key}: failed {strikes} retests in a row ({reason}), blacklisted permanently",
       "AUTHENTICITY_INCONCLUSIVE": "[authenticity] {model}: {reason}, not verified this run, NOT blacklisted",

@@ -202,7 +202,9 @@ only (`authenticity.observeOnly` per maker or `*`, `[]` promotes a maker) and la
 The functional test checks the reply's model field on both the plain and the stream reply.
 
 Claude's tokenizer fingerprint is the only one with a verdict. A delta that moved since the last probe
-voids the cached pass for that run. It names no tier, so it never fails a lane by itself.
+voids the cached pass for that run. It names no tier. A delta above the verifier's `WRAPPED_DELTA` (1000,
+genuine Claude bills 84 to 241) is a hidden prompt or invented usage. It fails the lane even on a cached
+pass, and every other lane of the same upstream group (`provider/group`, or an a7 merchant) fails with it.
 
 Answer fingerprints (`testing/answer-fingerprints.ts`) are notes only, nothing here disables a lane. The
 battery runs at most once a day per lane after 4 sampled runs (`answerFingerprintDue`), because running it

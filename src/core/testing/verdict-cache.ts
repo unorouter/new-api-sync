@@ -250,6 +250,33 @@ export function channelsWithAuthenticityFail(provider: string): Set<string> {
   return out;
 }
 
+// One upstream group shares one backend: `provider/group` of a relay lane
+// (`provider/group/wire|model`) or an a7 merchant (`a7:<id>|model`).
+export function upstreamGroupOf(key: string): string | null {
+  // Group labels may hold a "|" of their own; model ids never do.
+  const cut = key.lastIndexOf("|");
+  const lane = cut < 0 ? key : key.slice(0, cut);
+  const parts = lane.split("/");
+  if (parts.length >= 3) return parts.slice(0, -1).join("/");
+  return lane.includes(":") ? lane : null;
+}
+
+/** Fails every other cached lane of `key`'s upstream group; returns their keys. */
+export function failUpstreamGroup(key: string, reason: string): string[] {
+  const group = upstreamGroupOf(key);
+  if (!group) return [];
+  const hit = [...cache.values()]
+    .filter(
+      (e) =>
+        e.key !== key &&
+        upstreamGroupOf(e.key) === group &&
+        !isAuthenticityFailFresh(e),
+    )
+    .map((e) => e.key);
+  for (const k of hit) setAuthenticityVerdict(k, "fail", reason);
+  return hit;
+}
+
 /** Channel ids of `provider` holding at least `min` permanent authenticity fails across models. */
 export function channelsWithPermanentAuthFails(
   provider: string,

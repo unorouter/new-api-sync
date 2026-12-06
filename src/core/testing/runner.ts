@@ -895,7 +895,8 @@ async function testModels(opts: {
                   fingerprint: false,
                 })
               ).authentic === true;
-          else if (!cachedPass) authentic = first.authentic === true;
+          else if (!cachedPass || first.authentic === false)
+            authentic = first.authentic === true;
 
           if (
             opts.usageTruth &&
