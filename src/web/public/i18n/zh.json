@@ -585,6 +585,7 @@
     },
     "TESTER": {
       "AUTHENTICITY_ADDED": "[真伪黑名单] 已添加 {key}：{reason}",
+      "CACHE_PROBE_COLD": "[缓存探测] {model}（{key}）：全新提示词有 {cached}/{prompt} 个 token 按缓存计费，仅作计费记录",
       "AUTHENTICITY_GROUP_FAIL": "[真伪黑名单] {key} 计费含隐藏提示词，上游分组 {group} 的另外 {count} 条线路一并判为不通过",
       "AUTHENTICITY_FAIL": "[真伪检测] {model}：{rule}，{reason}，已拒绝",
       "AUTHENTICITY_PERMANENT": "[真伪检测] {key}：连续 {strikes} 次复检未通过（{reason}），已永久拉黑",

@@ -12,7 +12,9 @@ import { paceUpstreamRequest } from "@core/infra/concurrency";
 import { fetchSameHost } from "@core/infra/http";
 import { t } from "@server/i18n";
 import {
+  probeCache,
   runRules,
+  type CacheProbeSample,
   type Finding,
   type ProbeAttempt,
   type RuleId,
@@ -144,9 +146,14 @@ const OBSERVED: readonly RuleId[] = [
   "mask-contradiction",
   "answer-fingerprint",
   "tokenizer-probe",
+  "system-prompt",
 ];
 // Extra requests per lane, so they ride the answer battery's daily cadence.
-const DAILY: readonly RuleId[] = ["answer-fingerprint", "tokenizer-probe"];
+const DAILY: readonly RuleId[] = [
+  "answer-fingerprint",
+  "tokenizer-probe",
+  "system-prompt",
+];
 
 let observeOnlyByMaker: Record<string, readonly string[]> = {};
 
@@ -309,6 +316,7 @@ function observe(
   run: RuleRun,
   observed: ReadonlySet<string>,
   decisive: Finding | undefined,
+  cacheProbe: CacheProbeSample | undefined,
 ): void {
   const wouldFlag = run.findings
     .filter((f) => f.severity !== "note" && observed.has(f.rule))
@@ -362,6 +370,7 @@ function observe(
       text: p.responseText,
     })),
     reports: run.reports,
+    ...(cacheProbe ? { cacheProbe } : {}),
     ...(history ? { laneHistory: history } : {}),
   });
   recordFingerprintRun({
@@ -436,21 +445,38 @@ export async function runAuthenticity(
   ];
   if (only.length === 0) return { authentic: null };
   const replies: ReplyMetaQueue = new Map();
-  const run = await runRules({
+  const lane = {
     vendor: opts.wire,
     baseUrl: opts.baseUrl,
     apiKey: opts.apiKey,
     model: opts.model,
-    mode: "server",
+    mode: "server" as const,
     timeoutMs: opts.timeoutMs,
     transport: verifierTransport(replies, opts.extraHeaders),
     ...(opts.extraBody ? { bodyExtras: opts.extraBody } : {}),
     onProbe: probeLog(opts.logKey, replies),
+  };
+  const run = await runRules({
+    ...lane,
     only,
     checks: battery
       ? { answerFingerprint: { repeats: answerFingerprintRepeats() } }
       : {},
   });
+  // A billing note, never authenticity: relays rotating account pools miss caches
+  // and report odd cache numbers routinely, which says nothing about the model.
+  const cacheProbe = battery
+    ? await probeCache(lane).catch(() => undefined)
+    : undefined;
+  if (cacheProbe?.state === "cache-read-on-cold")
+    consola.info(
+      t("CORE.TESTER.CACHE_PROBE_COLD", {
+        model: opts.model,
+        key: opts.logKey,
+        cached: cacheProbe.attempts.at(-1)?.cached ?? 0,
+        prompt: cacheProbe.attempts.at(-1)?.prompt ?? 0,
+      }),
+    );
   const fingerprint = run.reports.tokenizerFingerprint;
   const observed = observedFor(opts.maker);
   const wrapped =
@@ -483,7 +509,7 @@ export async function runAuthenticity(
       !observed.has(f.rule) &&
       !selfReferenceAllowed(opts.logKey, opts.model, f),
   );
-  observe(opts, run, observed, decisive);
+  observe(opts, run, observed, decisive, cacheProbe);
   for (const f of run.findings.filter((f) => f.severity === "note"))
     consola.info(
       t("CORE.TESTER.AUTHENTICITY_NOTE", {

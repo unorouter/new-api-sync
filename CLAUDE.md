@@ -215,6 +215,8 @@ The tokenizer probe (lm-detector's, a note in `ai-model-verifier`) rides the sam
 claim check land in the observe log's `reports.tokenizerProbe`. It reads multiplied usage as an unlisted tokenizer,
 so it never replaces `tokenizer-family`.
 
+The `system-prompt` note (stripped, ignored or injected preamble) rides it too, observe only, and `probeCache` lands in the observe log's `cacheProbe` as a billing note only, never authenticity, since pool-rotating relays report odd cache numbers routinely.
+
 Lane keys (`infra/lane-keys.ts`). Revealed upstream token secrets are sealed with
 `verdictStore.encryptionKey` (same value locally and in the cluster) in `logs/lane-keys/` and the store.
 No cipher means no cache and no plain file. The store copy is pushed at most every 10 minutes per provider,
