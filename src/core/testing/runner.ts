@@ -33,6 +33,8 @@ import {
   recordTestVerdict,
   recordTokenizerDelta,
   isUsageCheckDue,
+  prefixDecisionFor,
+  recordObservation,
   recordUsageCheck,
   saveVerdictCache,
   setAuthenticityVerdict,
@@ -724,7 +726,24 @@ async function testModels(opts: {
             known !== undefined &&
             !known.visible &&
             known.withEffort === false;
-          return noThink ? { ...detail, noThink } : detail;
+          // Cached too, for the same reason: one unmeasured run must not flip the name.
+          const lanePrefix = prefixDecisionFor(blacklistKey);
+          if (lanePrefix.reason)
+            recordObservation({
+              at: new Date().toISOString(),
+              key: blacklistKey,
+              model,
+              kind: "prefix",
+              marked: false,
+              measured: lanePrefix.measured,
+              reason: lanePrefix.reason,
+            });
+          const prefixTokens = lanePrefix.prefixTokens;
+          return {
+            ...detail,
+            ...(noThink ? { noThink } : {}),
+            ...(prefixTokens !== undefined ? { prefixTokens } : {}),
+          };
         };
         const cachedTool =
           cached && cached.toolCallSuccess != null

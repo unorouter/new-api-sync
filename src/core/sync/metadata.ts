@@ -61,6 +61,7 @@ import {
   pushVerdictCache,
   saveVerdictCache,
   setAuthenticityPassLifetimes,
+  setPrefixPolicy,
 } from "@core/testing/verdict-cache";
 import { reverifyLiveLanes } from "@core/vendors/a7/reverify";
 import {
@@ -1103,6 +1104,7 @@ async function reverifyLanes(
   setProbeOverrides(config.probeOverrides);
   setAnthropicReplyDenylist(config.authenticity?.anthropicReplyDenylist);
   setAnswerFingerprintOptions(config.authenticity?.answerFingerprint);
+  setPrefixPolicy(config.authenticity?.prefix);
   // The market or the gateway being unreachable for a tick is not a failed
   // sync: the lanes keep their verdicts and the next tick tries again.
   let liveChannels: Channel[];

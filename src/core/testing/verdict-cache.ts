@@ -58,6 +58,9 @@ export interface VerdictEntry {
   // Visible reasoning on a plain streamed probe, the request customers send:
   // some merchants sell a thinking model with thinking off.
   reasoning?: ReasoningEvidence;
+  // Billed input of the system prompt probe: a lane billing a fixed amount over
+  // the other lanes of its model adds a hidden prefix (prefixDecisionFor).
+  prefixProbe?: PrefixProbeEvidence;
   // Last large prompt usage check (usage-truth.ts): a merchant that bills a
   // long prompt several times over passes every short probe.
   usageCheckedAt?: string;
@@ -70,6 +73,18 @@ export interface ReasoningEvidence {
   tokens: number | null;
   /** Plain probe showed none: whether reasoning_effort high made it visible. */
   withEffort?: boolean;
+  at: string;
+}
+
+export interface PrefixProbeEvidence {
+  billed: number;
+  wire: string;
+  /** The system prompt probe's verdict on this run (followed, system-ignored, ...). */
+  state: string;
+  /** Names the wrapper-leak rule read out of the lane's hidden instructions. */
+  leak?: string[];
+  /** Recent billed inputs with their UTC day, for the constancy check. */
+  history: { billed: number; day: string }[];
   at: string;
 }
 
@@ -117,6 +132,7 @@ const stampOf = (e: VerdictEntry): string =>
     e.failClearedAt ?? "",
     e.authFailedAt ?? "",
     e.reasoning?.at ?? "",
+    e.prefixProbe?.at ?? "",
     e.since,
   ]
     .sort()
@@ -138,6 +154,11 @@ export function mergeVerdicts(
     }
     const winner = stampOf(e) > stampOf(prior) ? { ...e } : prior;
     const loser = winner === prior ? e : prior;
+    if (
+      loser.prefixProbe &&
+      (!winner.prefixProbe || loser.prefixProbe.at > winner.prefixProbe.at)
+    )
+      winner.prefixProbe = loser.prefixProbe;
     if (
       loser.authenticity === "fail" &&
       winner.authenticity !== "fail" &&
@@ -660,6 +681,118 @@ export function recordReasoning(
   entry.reasoning = { ...evidence, at: new Date().toISOString() };
   cache.set(key, entry);
   persist();
+}
+
+export function recordPrefixProbe(
+  key: string,
+  probe: { billed: number; wire: string; state: string; leak?: string[] },
+): void {
+  const entry: VerdictEntry = cache.get(key) ?? { key, since: today() };
+  const history = [
+    ...(entry.prefixProbe?.history ?? []),
+    { billed: probe.billed, day: today() },
+  ].slice(-PREFIX_HISTORY);
+  entry.prefixProbe = {
+    ...probe,
+    history,
+    at: new Date().toISOString(),
+  };
+  cache.set(key, entry);
+  persist();
+}
+
+const PREFIX_HISTORY = 6;
+const PREFIX_PROBE_TTL_DAYS = 7;
+// Outside these the probe judged stripped or a full preamble, never a prefix.
+const PREFIX_BILLED_MIN = 40;
+const PREFIX_BILLED_MAX = 1000;
+
+export interface PrefixPolicy {
+  minTokens: number;
+  maxTokens: number;
+  stableTolerance: number;
+  signatures: string[];
+}
+
+// Genuine lanes of one model bill the probe within a few tokens of each other
+// (nonce and code word vary); a fixed account line adds 80 or more.
+let prefixPolicy: PrefixPolicy = {
+  minTokens: 50,
+  maxTokens: 400,
+  stableTolerance: 10,
+  signatures: [],
+};
+
+export function setPrefixPolicy(policy?: Partial<PrefixPolicy>): void {
+  prefixPolicy = {
+    minTokens: policy?.minTokens ?? 50,
+    maxTokens: policy?.maxTokens ?? 400,
+    stableTolerance: policy?.stableTolerance ?? 10,
+    signatures: (policy?.signatures ?? []).map((s) => s.toLowerCase()),
+  };
+}
+
+const probeModel = (key: string): string =>
+  (key.split("|").at(-1) ?? key).toLowerCase().replace(/[._]/g, "-");
+
+export interface PrefixDecision {
+  /** Set only when the lane may serve as "-prefix" and be deducted. */
+  prefixTokens?: number;
+  /** Why a measured offset was not marked, for the observe log. */
+  reason?: string;
+  measured?: number;
+}
+
+/** A hidden prefix is marked only on a genuine lane carrying a small, constant,
+ *  allowlisted account line. Anything else is a wrapper suspect and never marked. */
+export function prefixDecisionFor(key: string): PrefixDecision {
+  const entry = cache.get(key);
+  const own = entry?.prefixProbe;
+  if (!entry || !own) return {};
+  const fresh = (p: PrefixProbeEvidence) =>
+    Date.now() - Date.parse(p.at) < PREFIX_PROBE_TTL_DAYS * DAY_MS &&
+    p.billed >= PREFIX_BILLED_MIN &&
+    p.billed <= PREFIX_BILLED_MAX;
+  if (!fresh(own)) return {};
+  const model = probeModel(key);
+  const peers: number[] = [];
+  for (const e of cache.values())
+    if (
+      e.prefixProbe &&
+      e.prefixProbe.wire === own.wire &&
+      probeModel(e.key) === model &&
+      fresh(e.prefixProbe)
+    )
+      peers.push(e.prefixProbe.billed);
+  if (peers.length < 2) return {};
+  const measured = own.billed - Math.min(...peers);
+  if (measured < prefixPolicy.minTokens) return {};
+  const skip = (reason: string): PrefixDecision => ({ reason, measured });
+  if (entry.authenticity !== "pass" || isAuthenticityFailFresh(entry))
+    return skip("authenticity not passed");
+  if (own.state !== "followed") return skip(`system prompt probe ${own.state}`);
+  if (measured > prefixPolicy.maxTokens)
+    return skip(
+      `wrapper suspect: ${measured} tokens above ${prefixPolicy.maxTokens}`,
+    );
+  const unknown = (own.leak ?? []).filter(
+    (name) =>
+      !prefixPolicy.signatures.some(
+        (sig) => name.includes(sig) || sig.includes(name),
+      ),
+  );
+  if (unknown.length > 0)
+    return skip(
+      `wrapper suspect: leaked ${unknown.join(", ")} is no allowlisted account line`,
+    );
+  const days = new Set(own.history.map((h) => h.day));
+  if (days.size < 2) return skip("prefix not yet measured on two days");
+  const billed = own.history.map((h) => h.billed);
+  if (Math.max(...billed) - Math.min(...billed) > prefixPolicy.stableTolerance)
+    return skip(
+      `wrapper suspect: billed input varies ${Math.min(...billed)} to ${Math.max(...billed)}`,
+    );
+  return { prefixTokens: measured, measured };
 }
 
 export const REASONING_FAIL_REASON = "no-visible-reasoning";

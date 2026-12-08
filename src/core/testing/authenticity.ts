@@ -46,6 +46,7 @@ import {
   isAuthenticityFailFresh,
   isAuthenticityPassFresh,
   recordObservation,
+  recordPrefixProbe,
   setAuthenticityVerdict,
   upstreamGroupOf,
 } from "./verdict-cache";
@@ -54,6 +55,19 @@ export const authenticityProbeAccumulator = new Map<
   string,
   AuthenticityProbeLog[]
 >();
+
+const systemStateOf = (data: unknown): string =>
+  data && typeof data === "object" && "state" in data
+    ? String(data.state)
+    : "unscored";
+
+// "wrapper-leak: antigravity, cursor" names what the hidden instructions revealed.
+const leakedNames = (reason: string): string[] =>
+  reason
+    .replace(/^[^:]*:/, "")
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
 
 // Upstream groups caught behind a hidden prompt this run, with the reason
 // their remaining lanes fail on.
@@ -477,6 +491,17 @@ export async function runAuthenticity(
         prompt: cacheProbe.attempts.at(-1)?.prompt ?? 0,
       }),
     );
+  const prefixBilled = run.reports.systemPrompt?.attempts[0]?.prompt;
+  if (typeof prefixBilled === "number") {
+    const systemFinding = run.findings.find((f) => f.rule === "system-prompt");
+    const leakFinding = run.findings.find((f) => f.rule === "wrapper-leak");
+    recordPrefixProbe(opts.logKey, {
+      billed: prefixBilled,
+      wire: opts.wire,
+      state: systemStateOf(systemFinding?.data),
+      ...(leakFinding ? { leak: leakedNames(leakFinding.reason) } : {}),
+    });
+  }
   const fingerprint = run.reports.tokenizerFingerprint;
   const observed = observedFor(opts.maker);
   const wrapped =

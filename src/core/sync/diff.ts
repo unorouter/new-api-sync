@@ -145,6 +145,7 @@ function mergeSettingCapabilities(
     "decisions_upstream_path",
   );
   const desiredDataPolicy = extractDataPolicy(desiredSetting);
+  const desiredPrefix = extractPositiveNumber(desiredSetting, "prefix_tokens");
   if (
     !desiredCaps &&
     desiredPassThrough === undefined &&
@@ -156,7 +157,8 @@ function mergeSettingCapabilities(
     desiredMaxRps === undefined &&
     desiredCostMarkup === undefined &&
     desiredDecisionsPath === undefined &&
-    !desiredDataPolicy
+    !desiredDataPolicy &&
+    desiredPrefix === undefined
   )
     return undefined;
   let existing: Record<string, unknown> = {};
@@ -199,6 +201,10 @@ function mergeSettingCapabilities(
   if (desiredDecisionsPath !== undefined)
     existing.decisions_upstream_path = desiredDecisionsPath;
   if (desiredDataPolicy) existing.data_policy = desiredDataPolicy;
+  // The gateway deducts this from billed input, so a lane that lost its prefix
+  // must lose the number too.
+  if (desiredPrefix !== undefined) existing.prefix_tokens = desiredPrefix;
+  else delete existing.prefix_tokens;
   return JSON.stringify(existing);
 }
 
@@ -224,6 +230,7 @@ function normalizeCapabilities(setting?: string): string | undefined {
     "decisions_upstream_path",
   );
   const dataPolicy = extractDataPolicy(setting);
+  const prefixTokens = extractPositiveNumber(setting, "prefix_tokens");
   if (
     !caps &&
     passThrough === undefined &&
@@ -235,7 +242,8 @@ function normalizeCapabilities(setting?: string): string | undefined {
     maxRps === undefined &&
     costMarkup === undefined &&
     decisionsPath === undefined &&
-    !dataPolicy
+    !dataPolicy &&
+    prefixTokens === undefined
   )
     return undefined;
   return JSON.stringify({
@@ -267,6 +275,7 @@ function normalizeCapabilities(setting?: string): string | undefined {
       : {}),
     ...(dataPolicy ? { data_policy: dataPolicy } : {}),
     ...(costMarkup !== undefined ? { upstream_cost_markup: costMarkup } : {}),
+    ...(prefixTokens !== undefined ? { prefix_tokens: prefixTokens } : {}),
   });
 }
 

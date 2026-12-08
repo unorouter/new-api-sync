@@ -258,6 +258,11 @@ Nothink lanes. A model in `nothinkModels` that the reasoning probe sees answer w
 `<name>-nothink`. Only a cached measurement flips the name. The rename is in place (`planNothinkRenames`),
 moving token pins through `PUT /api/token/group-rename`. `selfReferenceAllowed` lets a model's reasoning name
 the listed makers without failing `foreign-self-reference`.
+Prefix lanes take the same rename path as `<group>-prefix` (both: `-nothink-prefix`) and carry `prefix_tokens` in
+the channel setting, which the gateway deducts from billed input. `prefixDecisionFor` marks only an authenticity pass
+with an obeyed system prompt whose offset over the model's lowest lane sits in `authenticity.prefix` (50 to 400),
+holds within `stableTolerance` on two days and leaks only allowlisted `signatures`. Every refusal lands in the
+observe log as `kind: "prefix"`; above 1000 stays the hard preamble fail.
 
 ## Local runs
 

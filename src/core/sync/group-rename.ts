@@ -10,7 +10,7 @@ import {
   sanitizeGroupName,
   spliceGroupLabel,
 } from "@core/catalog/constants/patterns";
-import { NOTHINK_SUFFIX } from "@core/pricing/emit";
+import { NOTHINK_SUFFIX, PREFIX_SUFFIX } from "@core/pricing/emit";
 import type { OptionStore } from "@core/sync/option-store";
 import type { Channel } from "@core/types";
 import type { NewApiClient } from "@core/vendors/newapi/client";
@@ -63,21 +63,38 @@ export function planGroupRenames(
   return plan;
 }
 
-// A lane that gains or loses the nothink suffix is the same lane: renamed in place
-// so its id, stats and users' pins survive, instead of a create plus delete.
+// A lane that gains or loses the nothink or prefix suffix is the same lane: renamed
+// in place so its id, stats and users' pins survive, instead of a create plus delete.
+function suffixBase(name: string): string {
+  let base = name;
+  if (base.endsWith(PREFIX_SUFFIX)) base = base.slice(0, -PREFIX_SUFFIX.length);
+  if (base.endsWith(NOTHINK_SUFFIX))
+    base = base.slice(0, -NOTHINK_SUFFIX.length);
+  return base;
+}
+
 export function planNothinkRenames(
   live: Channel[],
   desired: Channel[],
 ): GroupRenamePlan {
   const plan: GroupRenamePlan = { renames: [], collisions: [] };
   const liveByName = new Map(live.map((ch) => [ch.name, ch]));
+  const wanted = new Set(desired.map((ch) => ch.name));
   for (const want of desired) {
     if (liveByName.has(want.name)) continue;
-    const from = want.name.endsWith(NOTHINK_SUFFIX)
-      ? want.name.slice(0, -NOTHINK_SUFFIX.length)
-      : want.name + NOTHINK_SUFFIX;
-    const ch = liveByName.get(from);
-    if (!ch || ch.tag !== want.tag || ch.group !== ch.name) continue;
+    const base = suffixBase(want.name);
+    const from = [
+      base,
+      base + NOTHINK_SUFFIX,
+      base + PREFIX_SUFFIX,
+      base + NOTHINK_SUFFIX + PREFIX_SUFFIX,
+    ].find((name) => {
+      if (name === want.name || wanted.has(name)) return false;
+      const ch = liveByName.get(name);
+      return ch !== undefined && ch.tag === want.tag && ch.group === ch.name;
+    });
+    const ch = from ? liveByName.get(from) : undefined;
+    if (!from || !ch) continue;
     plan.renames.push({ channel: ch, from, to: want.name });
   }
   return plan;

@@ -16,16 +16,34 @@ interface EmitResult {
 }
 
 export const NOTHINK_SUFFIX = "-nothink";
+export const PREFIX_SUFFIX = "-prefix";
+
+/** Smallest measured prefix over the lane's models, when every model has one. */
+export function lanePrefixTokens(tier: PricedTier): number | undefined {
+  const details = tier.testDetails ?? [];
+  const measured = details.flatMap((d) =>
+    d.prefixTokens === undefined ? [] : [d.prefixTokens],
+  );
+  if (measured.length === 0 || measured.length < details.length)
+    return undefined;
+  return Math.min(...measured);
+}
 
 export function emitChannels(args: EmitArgs): EmitResult {
   const liveTiers = args.plan.tiers.filter((tier) => tier.models.length > 0);
-  for (const tier of liveTiers)
+  for (const tier of liveTiers) {
     if (
       tier.testDetails?.length &&
       tier.testDetails.every((d) => d.noThink) &&
       !tier.channelName.endsWith(NOTHINK_SUFFIX)
     )
       tier.channelName += NOTHINK_SUFFIX;
+    if (
+      lanePrefixTokens(tier) !== undefined &&
+      !tier.channelName.endsWith(PREFIX_SUFFIX)
+    )
+      tier.channelName += PREFIX_SUFFIX;
+  }
 
   const seen = new Map<string, { source: "baseline" | "plan"; tag?: string }>();
   for (const ch of args.baseline.channels)
@@ -115,6 +133,8 @@ function buildSettingJson(tier: PricedTier): string | undefined {
       setting.capabilities = capabilities;
   }
 
+  const prefixTokens = lanePrefixTokens(tier);
+  if (prefixTokens !== undefined) setting.prefix_tokens = prefixTokens;
   if (tier.passThroughBody) setting.pass_through_body_enabled = true;
   if (tier.forceUpstreamStream) setting.force_upstream_stream = true;
   if (tier.channelLimits?.maxConcurrency)

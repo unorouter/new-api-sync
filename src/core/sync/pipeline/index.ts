@@ -30,7 +30,10 @@ import {
 } from "@core/testing/runner";
 import { setAnthropicReplyDenylist } from "@core/testing/request-configs";
 import { setAnswerFingerprintOptions } from "@core/testing/answer-fingerprints";
-import { setAuthenticityPassLifetimes } from "@core/testing/verdict-cache";
+import {
+  setAuthenticityPassLifetimes,
+  setPrefixPolicy,
+} from "@core/testing/verdict-cache";
 import type {
   DesiredState,
   ManagedOptionMaps,
@@ -262,6 +265,7 @@ async function buildDesiredState(
   setProbeOverrides(config.probeOverrides);
   setAnthropicReplyDenylist(config.authenticity?.anthropicReplyDenylist);
   setAnswerFingerprintOptions(config.authenticity?.answerFingerprint);
+  setPrefixPolicy(config.authenticity?.prefix);
 
   const managedProviders = new Set(config.providers.map((p) => p.name));
   const baseline = await buildBaseline({
