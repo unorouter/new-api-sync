@@ -1,4 +1,5 @@
 import { pushPrefixClusters } from "@core/testing/prefix-clusters";
+import { pushCacheFraud } from "@core/testing/cache-fraud";
 import { setLedgerCostFactors } from "@core/testing/probe-cost";
 import { ownedChannels } from "@core/sync/ownership";
 import {
@@ -337,6 +338,7 @@ export async function runSync(
     if (store) {
       await pushVerdictCache(store);
       await pushPrefixClusters(store).catch(() => undefined);
+      await pushCacheFraud(store).catch(() => undefined);
       await flushProbeIds(store);
       await flushProbeCosts(store);
       for (const path of artifacts) {

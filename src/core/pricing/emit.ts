@@ -29,6 +29,22 @@ export function lanePrefixTokens(tier: PricedTier): number | undefined {
   return Math.min(...measured);
 }
 
+/** Channel name to the cache fraud reason of any of its models, plus the clean ones. */
+export function cacheFraudJudgements(tiers: readonly PricedTier[]): {
+  fraud: Map<string, string>;
+  clean: Set<string>;
+} {
+  const fraud = new Map<string, string>();
+  const clean = new Set<string>();
+  for (const tier of tiers) {
+    if (!tier.testDetails?.length) continue;
+    const reason = tier.testDetails.find((d) => d.cacheFraud)?.cacheFraud;
+    if (reason) fraud.set(tier.channelName, reason);
+    else clean.add(tier.channelName);
+  }
+  return { fraud, clean };
+}
+
 export function emitChannels(args: EmitArgs): EmitResult {
   const liveTiers = args.plan.tiers.filter((tier) => tier.models.length > 0);
   for (const tier of liveTiers) {

@@ -39,6 +39,7 @@ import {
   setAuthenticityVerdict,
 } from "./verdict-cache";
 import { prefixDecisionFor } from "./prefix-clusters";
+import { cacheFraudFor } from "./cache-fraud";
 import {
   mergeProbeBody,
   testReasoningRequest,
@@ -743,15 +744,17 @@ async function testModels(opts: {
               key: blacklistKey,
               model,
               kind: "prefix",
-              marked: false,
+              marked: lanePrefix.prefixTokens !== undefined,
               measured: lanePrefix.measured,
               reason: lanePrefix.reason,
             });
           const prefixTokens = lanePrefix.prefixTokens;
+          const cacheFraud = cacheFraudFor(blacklistKey);
           return {
             ...detail,
             ...(noThink ? { noThink } : {}),
             ...(prefixTokens !== undefined ? { prefixTokens } : {}),
+            ...(cacheFraud ? { cacheFraud } : {}),
           };
         };
         const cachedTool =

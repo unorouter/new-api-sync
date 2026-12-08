@@ -61,6 +61,9 @@ export interface VerdictEntry {
   // Billed input of the system prompt probe: a lane billing a fixed amount over
   // the other lanes of its model adds a hidden prefix (testing/prefix-clusters.ts).
   prefixProbe?: PrefixProbeEvidence;
+  // Cold prompt cache reads per day (testing/cache-fraud.ts): a billing record,
+  // never authenticity.
+  cacheProbe?: CacheProbeEvidence;
   // Last large prompt usage check (usage-truth.ts): a merchant that bills a
   // long prompt several times over passes every short probe.
   usageCheckedAt?: string;
@@ -85,6 +88,17 @@ export interface PrefixProbeEvidence {
   leak?: string[];
   /** Recent billed inputs with their UTC day, for the constancy check. */
   history: { billed: number; day: string }[];
+  at: string;
+}
+
+export interface CacheProbeEvidence {
+  /** One cold prompt per UTC day: its billed input and the cache it reported. */
+  history: {
+    day: string;
+    prompt: number;
+    cached: number;
+    cacheWrite?: number;
+  }[];
   at: string;
 }
 
@@ -133,6 +147,7 @@ const stampOf = (e: VerdictEntry): string =>
     e.authFailedAt ?? "",
     e.reasoning?.at ?? "",
     e.prefixProbe?.at ?? "",
+    e.cacheProbe?.at ?? "",
     e.since,
   ]
     .sort()
@@ -159,6 +174,11 @@ export function mergeVerdicts(
       (!winner.prefixProbe || loser.prefixProbe.at > winner.prefixProbe.at)
     )
       winner.prefixProbe = loser.prefixProbe;
+    if (
+      loser.cacheProbe &&
+      (!winner.cacheProbe || loser.cacheProbe.at > winner.cacheProbe.at)
+    )
+      winner.cacheProbe = loser.cacheProbe;
     if (
       loser.authenticity === "fail" &&
       winner.authenticity !== "fail" &&
@@ -702,6 +722,27 @@ export function recordPrefixProbe(
 }
 
 const PREFIX_HISTORY = 6;
+const CACHE_HISTORY = 6;
+
+/** Keeps the first cold prompt of each day: the fraud rule wants separate days. */
+export function recordCacheProbe(
+  key: string,
+  probe: { prompt: number; cached: number; cacheWrite?: number },
+): void {
+  const entry: VerdictEntry = cache.get(key) ?? { key, since: today() };
+  const prior = entry.cacheProbe?.history ?? [];
+  if (prior.some((h) => h.day === today())) return;
+  entry.cacheProbe = {
+    history: [...prior, { day: today(), ...probe }].slice(-CACHE_HISTORY),
+    at: new Date().toISOString(),
+  };
+  cache.set(key, entry);
+  persist();
+}
+
+export function getCacheProbe(key: string): CacheProbeEvidence | undefined {
+  return cache.get(key)?.cacheProbe;
+}
 export const PREFIX_PROBE_TTL_DAYS = 7;
 
 /** Lanes holding a system prompt probe, for the prefix clustering. */

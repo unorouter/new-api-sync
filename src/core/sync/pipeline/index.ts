@@ -15,7 +15,11 @@ import {
 } from "@core/config";
 import { dataPolicyByTag, settingWithDataPolicy } from "@core/data-policy";
 import { computePricedPlan } from "@core/pricing/compute";
-import { emitChannels } from "@core/pricing/emit";
+import { cacheFraudJudgements, emitChannels } from "@core/pricing/emit";
+import {
+  setCacheFraudJudgements,
+  setCacheFraudPolicy,
+} from "@core/testing/cache-fraud";
 import type { LaneMargin } from "@core/pricing/index";
 import { fetchAllPricingSources } from "@core/pricing/resolver";
 import { ConcurrencyGate, setConcurrencyGate } from "@core/infra/concurrency";
@@ -264,6 +268,7 @@ async function buildDesiredState(
   setAnthropicReplyDenylist(config.authenticity?.anthropicReplyDenylist);
   setAnswerFingerprintOptions(config.authenticity?.answerFingerprint);
   setPrefixPolicy(config.authenticity?.prefix);
+  setCacheFraudPolicy(config.authenticity?.cacheFraud);
 
   const managedProviders = new Set(config.providers.map((p) => p.name));
   const baseline = await buildBaseline({
@@ -340,6 +345,9 @@ async function buildDesiredState(
     baseline,
     noAutoBan: config.noAutoBan,
   });
+  // Names are final only after emit adds the -nothink and -prefix suffixes.
+  const judged = cacheFraudJudgements(plan.tiers);
+  setCacheFraudJudgements(judged.fraud, judged.clean);
   // A live lane the run did not re-select keeps serving at its old ratio, and
   // cheapest-first routing would prefer it over the repriced ones.
   const emittedGroups = new Set(mergedGroups.map((g) => g.name));

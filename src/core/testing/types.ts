@@ -190,6 +190,8 @@ export interface ModelTestDetail {
   noThink?: boolean;
   /** Hidden prefix the provider adds to every request, from a cached measurement. */
   prefixTokens?: number;
+  /** Cache reads invented on never-seen prompts: a billing fraud reason for the lane grader. */
+  cacheFraud?: string;
   httpStatus?: number;
   /** Failed HTTP probe only: the start of the upstream's error, for callers that
    *  must tell an empty wallet from a dead lane. */

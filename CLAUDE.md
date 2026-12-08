@@ -216,6 +216,7 @@ The tokenizer probe (lm-detector's, a note in `ai-model-verifier`) rides the sam
 claim check land in the observe log's `reports.tokenizerProbe`. It reads multiplied usage as an unlisted tokenizer,
 so it never replaces `tokenizer-family`.
 
+`probeKnowledge` (an invented event the lane claims to know) and `probeToolShape` (tool call shape fingerprint) ride the daily battery into the observe log as `knowledgeProbe` and `toolShapeProbe`, observe only, for comparison with reference lanes.
 The `system-prompt` note (stripped, ignored or injected preamble) rides it too, observe only, and `probeCache` lands in the observe log's `cacheProbe` as a billing note only, never authenticity, since pool-rotating relays report odd cache numbers routinely.
 
 Lane keys (`infra/lane-keys.ts`). Revealed upstream token secrets are sealed with
@@ -242,6 +243,7 @@ gateway log against other lanes of the same model and quarantines outliers with 
 the gateway's tester re-enables status 3 on its first pass. `dryRun` is the default. The usage inflation
 and padding rules act even under `dryRun` (`inflationLive`), since billed counts no model can produce are
 fraud. Nothing is blacklisted automatically.
+Cache fraud (`testing/cache-fraud.ts`, `authenticity.cacheFraud`) joins those rules: cached tokens over the lane's measured prefix on never-seen prompts, repeating on separate days at one read share, reach the grader through store `cache-fraud.json`. A lane without a measured prefix is never judged.
 
 `reconcile` (`src/core/sync/reconcile/`) joins each relay account's `/api/log/self` to our logs by
 `upstream_request_id`, then tokens and time. Every probe records the relay's request id
@@ -266,6 +268,7 @@ prompt probe. Only an offset shared by `minProviders` independent providers (or 
 on an authenticity pass with an obeyed probe, stable on two days, leaking only `signatures`, is marked. Other
 offsets above `noiseFloor` land in the observe log as `kind: "prefix"`; above the ceiling (largest allowed
 cluster + `ceilingMargin`, or `ceilings`) they are an authenticity fail. `bun sync prefix-report` prints clusters.
+A marked lane above `prefix.absorbMax` (500) keeps the `-prefix` name with `prefix_tokens` 0, so the gateway deducts nothing.
 
 ## Local runs
 

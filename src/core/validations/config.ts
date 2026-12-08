@@ -454,6 +454,21 @@ export const ConfigSchema = T.Object({
           signatures: Opt(T.Array(str)),
           clusters: Opt(T.Record(T.String(), T.Array(T.Integer()))),
           ceilings: Opt(T.Record(T.String(), T.Integer({ minimum: 0 }))),
+          // Largest prefix the gateway deducts (default 500). A marked lane above
+          // it keeps "-prefix" but carries prefix_tokens 0.
+          absorbMax: Opt(T.Integer({ minimum: 0 })),
+        }),
+      ),
+      // Invented cache reads (testing/cache-fraud.ts), a billing fraud rule for the
+      // lane grader, never authenticity. Cached tokens over the lane's prefix on a
+      // never-seen prompt count when above minExcess (1024); flagged when that
+      // repeats on minDays (2) separate days within splitTolerance (5) percentage
+      // points of read share.
+      cacheFraud: Opt(
+        T.Object({
+          minExcess: Opt(T.Integer({ minimum: 0 })),
+          splitTolerance: Opt(T.Number({ minimum: 0, maximum: 100 })),
+          minDays: Opt(T.Integer({ minimum: 1 })),
         }),
       ),
       // Words that fail the Anthropic-wire channel probe when its reply contains one

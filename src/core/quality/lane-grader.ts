@@ -10,6 +10,7 @@ import { readJson, writeJsonAtomic } from "@core/infra/fs";
 import { t } from "@server/i18n";
 import { countedErrors, fetchLaneStats, type LaneStat } from "./lane-stats";
 import { writeDailyRollupIfDue } from "./lane-rollup";
+import { loadCacheFraud } from "@core/testing/cache-fraud";
 
 type LaneGraderConfig = NonNullable<RuntimeConfig["laneGrader"]>;
 export type ResolvedGrader = Required<LaneGraderConfig>;
@@ -160,6 +161,7 @@ export function judgeLanes(
   stats: readonly LaneStat[],
   channels: readonly Channel[],
   g: ResolvedGrader,
+  cacheFraud: ReadonlyMap<string, string> = new Map(),
 ): Judgement[] {
   const byId = new Map(channels.map((c) => [c.id, c]));
   const byModel = new Map<string, LaneStat[]>();
@@ -172,11 +174,13 @@ export function judgeLanes(
     const others = (byModel.get(s.model) ?? []).filter(
       (o) => o.channelId !== s.channelId,
     );
-    if (others.length === 0) continue;
+    const cached = cacheFraud.get(ch.name);
+    if (others.length === 0 && !cached) continue;
     const peers = peerRates(others);
     const fraud = [
-      inflationReason(s, others, g),
-      paddingReason(s, others, g),
+      others.length > 0 ? inflationReason(s, others, g) : null,
+      others.length > 0 ? paddingReason(s, others, g) : null,
+      cached ?? null,
     ].filter((r): r is string => r !== null);
     if (fraud.length > 0) {
       out.push({ channel: ch, stat: s, peers, reasons: fraud, fraud: true });
@@ -391,7 +395,8 @@ export async function gradeLanes(
     return !!ch && inScope(g.providers, ch) && ch.status === ENABLED;
   }).length;
   const quarantinedIds = new Set(ledger.active.map((e) => e.channelId));
-  const flagged = judgeLanes(stats, channels, g)
+  const cacheFraud = await loadCacheFraud(store);
+  const flagged = judgeLanes(stats, channels, g, cacheFraud)
     .filter((j) => !quarantinedIds.has(j.channel.id ?? -1))
     .sort(
       (a, b) =>

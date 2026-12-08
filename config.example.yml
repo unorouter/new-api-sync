@@ -363,6 +363,18 @@ authenticity:
   #   signatures: [some-cli-identity]
   #   clusters: { some-model: [300] }
   #   ceilings: { some-model: 6000 }
+  #   # Largest prefix the gateway deducts. A marked lane above it keeps "-prefix"
+  #   # with prefix_tokens 0 (a long CLI prompt we do not pay for).
+  #   absorbMax: 500
+  # Invented cache reads, a billing fraud rule for the lane grader, never
+  # authenticity. Cached tokens over the lane's measured prefix on a never-seen
+  # prompt above minExcess, repeating on minDays separate days within
+  # splitTolerance percentage points of read share. Lanes without a measured
+  # prefix are never judged.
+  # cacheFraud:
+  #   minExcess: 1024
+  #   splitTolerance: 5
+  #   minDays: 2
   # Words that fail the Anthropic-wire channel probe when the reply contains one
   # (case-insensitive), for relays that name their real backend.
   # anthropicReplyDenylist: [some-backend]

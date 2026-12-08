@@ -13,8 +13,12 @@ import { fetchSameHost } from "@core/infra/http";
 import { t } from "@server/i18n";
 import {
   probeCache,
+  probeKnowledge,
+  probeToolShape,
   runRules,
   type CacheProbeSample,
+  type KnowledgeSample,
+  type ToolShapeSample,
   type Finding,
   type ProbeAttempt,
   type RuleId,
@@ -46,6 +50,7 @@ import {
   isAuthenticityFailFresh,
   isAuthenticityPassFresh,
   recordObservation,
+  recordCacheProbe,
   recordPrefixProbe,
   setAuthenticityVerdict,
   upstreamGroupOf,
@@ -332,6 +337,7 @@ function observe(
   observed: ReadonlySet<string>,
   decisive: Finding | undefined,
   cacheProbe: CacheProbeSample | undefined,
+  extra: { knowledge?: KnowledgeSample; toolShape?: ToolShapeSample } = {},
 ): void {
   const wouldFlag = run.findings
     .filter((f) => f.severity !== "note" && observed.has(f.rule))
@@ -386,6 +392,8 @@ function observe(
     })),
     reports: run.reports,
     ...(cacheProbe ? { cacheProbe } : {}),
+    ...(extra.knowledge ? { knowledgeProbe: extra.knowledge } : {}),
+    ...(extra.toolShape ? { toolShapeProbe: extra.toolShape } : {}),
     ...(history ? { laneHistory: history } : {}),
   });
   recordFingerprintRun({
@@ -483,6 +491,22 @@ export async function runAuthenticity(
   const cacheProbe = battery
     ? await probeCache(lane).catch(() => undefined)
     : undefined;
+  const coldAttempt = cacheProbe?.attempts[0];
+  if (coldAttempt && coldAttempt.prompt !== null && coldAttempt.cached !== null)
+    recordCacheProbe(opts.logKey, {
+      prompt: coldAttempt.prompt,
+      cached: coldAttempt.cached,
+      ...(coldAttempt.cacheWrite !== undefined
+        ? { cacheWrite: coldAttempt.cacheWrite }
+        : {}),
+    });
+  // Observations compared with reference lanes of the model, never a verdict.
+  const knowledge = battery
+    ? await probeKnowledge(lane).catch(() => undefined)
+    : undefined;
+  const toolShape = battery
+    ? await probeToolShape(lane).catch(() => undefined)
+    : undefined;
   if (cacheProbe?.state === "cache-read-on-cold")
     consola.info(
       t("CORE.TESTER.CACHE_PROBE_COLD", {
@@ -536,7 +560,10 @@ export async function runAuthenticity(
       !observed.has(f.rule) &&
       !selfReferenceAllowed(opts.logKey, opts.model, f),
   );
-  observe(opts, run, observed, decisive, cacheProbe);
+  observe(opts, run, observed, decisive, cacheProbe, {
+    ...(knowledge ? { knowledge } : {}),
+    ...(toolShape ? { toolShape } : {}),
+  });
   for (const f of run.findings.filter((f) => f.severity === "note"))
     consola.info(
       t("CORE.TESTER.AUTHENTICITY_NOTE", {

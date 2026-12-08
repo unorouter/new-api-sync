@@ -29,6 +29,8 @@ export interface PrefixPolicy {
   clusters: Record<string, number[]>;
   /** Ceiling per model or family, overriding the learned one. */
   ceilings: Record<string, number>;
+  /** Largest prefix we pay for: a marked lane above it keeps "-prefix" with no deduction. */
+  absorbMax: number;
 }
 
 let policy: PrefixPolicy = {
@@ -40,6 +42,7 @@ let policy: PrefixPolicy = {
   signatures: [],
   clusters: {},
   ceilings: {},
+  absorbMax: 500,
 };
 
 export function setPrefixPolicy(p?: Partial<PrefixPolicy>): void {
@@ -52,6 +55,7 @@ export function setPrefixPolicy(p?: Partial<PrefixPolicy>): void {
     signatures: (p?.signatures ?? []).map((s) => s.toLowerCase()),
     clusters: p?.clusters ?? {},
     ceilings: p?.ceilings ?? {},
+    absorbMax: p?.absorbMax ?? 500,
   };
   learned = null;
 }
@@ -323,7 +327,24 @@ export function prefixDecisionFor(key: string): PrefixDecision {
     return skip(
       `wrapper suspect: offset ${measured} matches no account line shared by ${policy.minProviders} providers`,
     );
+  // The Codex instructions run to thousands of tokens on every GPT request: such a
+  // lane is still marked, but the gateway is told to deduct nothing.
+  if (measured > policy.absorbMax)
+    return {
+      prefixTokens: 0,
+      measured,
+      reason: `prefix of ${measured} tokens above absorbMax ${policy.absorbMax}, marked without deduction`,
+    };
   return { prefixTokens: measured, measured };
+}
+
+/** The lane's billed input over its model's zero, when both are measured. */
+export function laneOffsetFor(key: string): number | null {
+  const l = learn();
+  const lane = lanesOf(prefixProbeEntries()).find((x) => x.key === key);
+  if (!lane) return null;
+  const mc = l.byModel.get(`${lane.model}|${lane.wire}`);
+  return mc ? lane.billed - mc.zero : null;
 }
 
 export function prefixClusterReport(): ModelClusters[] {
