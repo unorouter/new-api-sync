@@ -418,7 +418,12 @@ export function computePricedPlan(args: ComputeArgs): PricedPlan {
     } else if (canonicalRatio !== undefined) {
       writtenRatio = canonicalRatio;
       completionRatio = listCompletionRatio ?? co?.upstreamCompletionRatio ?? 1;
-      cacheRatio = co?.cacheRatio;
+      // A list sticker takes the list's cache discount. The cheapest lane's own
+      // cache price of 1 billed gemini-3.8-flash cache reads at the full input rate.
+      cacheRatio =
+        (pricingSources.length > 0
+          ? resolveCacheRatio(model, pricingSources, reverseMapping)
+          : undefined) ?? co?.cacheRatio;
       createCacheRatio = co?.createCacheRatio;
     } else if (medianHit) {
       // No majority means the sources disagree past rounding, not that nobody
