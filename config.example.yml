@@ -350,15 +350,19 @@ channelParamOverride:
 authenticity:
   # Always-thinking models served without any reasoning keep serving as "<name>-nothink".
   nothinkModels: ["kimi-*"]
-  # A genuine lane whose provider adds a small fixed account line serves as "<group>-prefix"
-  # and the gateway deducts the measured prefix_tokens from billed input. Marked only on an
-  # authenticity pass, an obeyed system prompt, an offset inside the window that stays
-  # within stableTolerance over two days, and leaked wrapper names all matching signatures.
+  # Hidden prefix from the daily system prompt probe. An offset over the model's zero that
+  # minProviders independent providers share is an account line: genuine lanes on it serve
+  # as "<group>-prefix" and the gateway deducts prefix_tokens. Other offsets are wrapper
+  # suspects (observe log); above the ceiling an authenticity fail. `bun sync prefix-report`.
   # prefix:
-  #   minTokens: 50
-  #   maxTokens: 400
+  #   noiseFloor: 25
   #   stableTolerance: 10
+  #   minProviders: 3
+  #   ceilingMargin: 1000
+  #   referenceProviders: [some-vendor-direct-provider]
   #   signatures: [some-cli-identity]
+  #   clusters: { some-model: [300] }
+  #   ceilings: { some-model: 6000 }
   # Words that fail the Anthropic-wire channel probe when the reply contains one
   # (case-insensitive), for relays that name their real backend.
   # anthropicReplyDenylist: [some-backend]

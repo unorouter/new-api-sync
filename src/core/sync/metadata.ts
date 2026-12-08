@@ -61,8 +61,11 @@ import {
   pushVerdictCache,
   saveVerdictCache,
   setAuthenticityPassLifetimes,
-  setPrefixPolicy,
 } from "@core/testing/verdict-cache";
+import {
+  pushPrefixClusters,
+  setPrefixPolicy,
+} from "@core/testing/prefix-clusters";
 import { reverifyLiveLanes } from "@core/vendors/a7/reverify";
 import {
   setAuthenticityObserveOnly,
@@ -1154,8 +1157,10 @@ async function reverifyLanes(
     sourceOfFor(config),
     verdicts ?? undefined,
   );
-  if (verdicts) await pushVerdictCache(verdicts);
-  else saveVerdictCache();
+  if (verdicts) {
+    await pushVerdictCache(verdicts);
+    await pushPrefixClusters(verdicts).catch(() => undefined);
+  } else saveVerdictCache();
   await flushProbeIds(verdicts);
   await flushProbeCosts(verdicts);
 }

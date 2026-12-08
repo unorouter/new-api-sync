@@ -30,10 +30,8 @@ import {
 } from "@core/testing/runner";
 import { setAnthropicReplyDenylist } from "@core/testing/request-configs";
 import { setAnswerFingerprintOptions } from "@core/testing/answer-fingerprints";
-import {
-  setAuthenticityPassLifetimes,
-  setPrefixPolicy,
-} from "@core/testing/verdict-cache";
+import { setAuthenticityPassLifetimes } from "@core/testing/verdict-cache";
+import { setPrefixPolicy } from "@core/testing/prefix-clusters";
 import type {
   DesiredState,
   ManagedOptionMaps,

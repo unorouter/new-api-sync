@@ -50,6 +50,7 @@ import {
   setAuthenticityVerdict,
   upstreamGroupOf,
 } from "./verdict-cache";
+import { resetPrefixClusters } from "./prefix-clusters";
 
 export const authenticityProbeAccumulator = new Map<
   string,
@@ -495,6 +496,7 @@ export async function runAuthenticity(
   if (typeof prefixBilled === "number") {
     const systemFinding = run.findings.find((f) => f.rule === "system-prompt");
     const leakFinding = run.findings.find((f) => f.rule === "wrapper-leak");
+    resetPrefixClusters();
     recordPrefixProbe(opts.logKey, {
       billed: prefixBilled,
       wire: opts.wire,

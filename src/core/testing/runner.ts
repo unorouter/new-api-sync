@@ -33,12 +33,12 @@ import {
   recordTestVerdict,
   recordTokenizerDelta,
   isUsageCheckDue,
-  prefixDecisionFor,
   recordObservation,
   recordUsageCheck,
   saveVerdictCache,
   setAuthenticityVerdict,
 } from "./verdict-cache";
+import { prefixDecisionFor } from "./prefix-clusters";
 import {
   mergeProbeBody,
   testReasoningRequest,
@@ -728,6 +728,15 @@ async function testModels(opts: {
             known.withEffort === false;
           // Cached too, for the same reason: one unmeasured run must not flip the name.
           const lanePrefix = prefixDecisionFor(blacklistKey);
+          if (lanePrefix.hardFail) {
+            setAuthenticityVerdict(blacklistKey, "fail", lanePrefix.hardFail);
+            consola.warn(
+              t("CORE.TESTER.AUTHENTICITY_ADDED", {
+                key: blacklistKey,
+                reason: lanePrefix.hardFail,
+              }),
+            );
+          }
           if (lanePrefix.reason)
             recordObservation({
               at: new Date().toISOString(),

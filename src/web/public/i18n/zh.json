@@ -258,7 +258,8 @@
       "LANE_REPORT_DESC": "线路评估：某天每条线路的流量汇总，或立即评估当前窗口但不做任何改动（--live）",
       "GRADE_DESC": "仅运行线路评估：评估当前窗口并隔离被标记的线路，与元数据和完整同步的计划无关",
       "CATALOG_DESC": "把每个上游实际提供的模型与我们发布的内容并排导出到一个平面文件，每行对应一个上游、分组和模型；只读，不探测也不写入",
-      "COSTS_DESC": "按真实美元统计测试探测花费（以人民币标价的中转站按其成本系数换算），按提供方和日期汇总；--breakdown 将某个提供方某一天的花费按判定、模型、商家和通道拆分；只读"
+      "COSTS_DESC": "按真实美元统计测试探测花费（以人民币标价的中转站按其成本系数换算），按提供方和日期汇总；--breakdown 将某个提供方某一天的花费按判定、模型、商家和通道拆分；只读",
+      "PREFIX_REPORT_DESC": "打印每个模型的隐藏前缀聚类：零点、每个偏移聚类及其供应商数量、允许或可疑，以及上限；只读"
     },
     "OPTION": {
       "CONFIG_PATH": "配置文件路径",
@@ -765,6 +766,10 @@
       "SKIPPED": "[lane-grader] 本轮跳过：{reason}",
       "REPORT_NONE": "[lane-grader] {day} 没有汇总",
       "REPORT_NEEDS_CONFIG": "lane-report --live 需要配置中的 targetDb 和 laneGrader"
+    },
+    "PREFIX": {
+      "REPORT_MODEL": "{model}（{wire}）零点 {zero}，来源 {from}，上限 {ceiling}",
+      "REPORT_CLUSTER": "  +{offset} 个令牌：{providers} 个供应商，{lanes} 条通道，{state}（{names}）"
     }
   }
 }

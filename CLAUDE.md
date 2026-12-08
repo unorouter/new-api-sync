@@ -21,6 +21,7 @@ bun sync grade                    # lane grader, one tick
 bun sync lane-report [--day 2026-10-11] [--live] [--json]
 bun sync catalog [--only p1,p2] [--models "<glob>"] [--out f] [--json]   # read only, upstream listing vs what we publish
 bun sync baseline [--out f.json]  # dump voted canonical list prices
+bun sync prefix-report [--model glob] [--json]   # hidden prefix clusters per model, provider counts, ceilings
 bun sync ui --port 3000           # dashboard (alias: bun ui)
 bun run dev | typecheck | build | prettier
 ```
@@ -259,10 +260,12 @@ Nothink lanes. A model in `nothinkModels` that the reasoning probe sees answer w
 moving token pins through `PUT /api/token/group-rename`. `selfReferenceAllowed` lets a model's reasoning name
 the listed makers without failing `foreign-self-reference`.
 Prefix lanes take the same rename path as `<group>-prefix` (both: `-nothink-prefix`) and carry `prefix_tokens` in
-the channel setting, which the gateway deducts from billed input. `prefixDecisionFor` marks only an authenticity pass
-with an obeyed system prompt whose offset over the model's lowest lane sits in `authenticity.prefix` (50 to 400),
-holds within `stableTolerance` on two days and leaks only allowlisted `signatures`. Every refusal lands in the
-observe log as `kind: "prefix"`; above 1000 stays the hard preamble fail.
+the channel setting, which the gateway deducts from billed input. `testing/prefix-clusters.ts` learns per model
+the zero (a `referenceProviders` lane, else the most common cluster) and the offset clusters of the daily system
+prompt probe. Only an offset shared by `minProviders` independent providers (or the family's, for thin models),
+on an authenticity pass with an obeyed probe, stable on two days, leaking only `signatures`, is marked. Other
+offsets above `noiseFloor` land in the observe log as `kind: "prefix"`; above the ceiling (largest allowed
+cluster + `ceilingMargin`, or `ceilings`) they are an authenticity fail. `bun sync prefix-report` prints clusters.
 
 ## Local runs
 

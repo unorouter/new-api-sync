@@ -435,19 +435,25 @@ export const ConfigSchema = T.Object({
       // of one that never reasons, plainly or when asked, keeps serving under a
       // "-nothink" name so people pinning providers can see it.
       nothinkModels: Opt(T.Array(str)),
-      // A genuine lane whose provider adds a small fixed account line serves as
-      // "-prefix" and the gateway deducts `prefix_tokens` from billed input. Marked
-      // only on an authenticity pass, an obeyed system prompt, an offset inside
-      // [minTokens, maxTokens] (default 50 to 400) stable within stableTolerance
-      // (default 10) on two days, and leaked wrapper names all matching
-      // `signatures` (account lines such as a CLI identity). Anything else is
-      // logged as a wrapper suspect and never marked.
+      // Hidden prefix per lane from the daily system prompt probe: billed input over
+      // the model's zero (a referenceProviders lane, else the most common cluster).
+      // An offset shared by minProviders independent providers is an account line;
+      // a genuine lane on it with an obeyed system prompt, stable within
+      // stableTolerance on two days and leaking only allowlisted signatures serves
+      // as "-prefix" and the gateway deducts prefix_tokens. Other offsets above
+      // noiseFloor are wrapper suspects (observe log); above the model's ceiling
+      // (largest allowed cluster + ceilingMargin, or `ceilings`) an authenticity
+      // fail. `clusters` adds allowed offsets per model or family.
       prefix: Opt(
         T.Object({
-          minTokens: Opt(T.Integer({ minimum: 1 })),
-          maxTokens: Opt(T.Integer({ minimum: 1, maximum: 1000 })),
+          noiseFloor: Opt(T.Integer({ minimum: 0 })),
           stableTolerance: Opt(T.Integer({ minimum: 0 })),
+          minProviders: Opt(T.Integer({ minimum: 1 })),
+          ceilingMargin: Opt(T.Integer({ minimum: 0 })),
+          referenceProviders: Opt(T.Array(str)),
           signatures: Opt(T.Array(str)),
+          clusters: Opt(T.Record(T.String(), T.Array(T.Integer()))),
+          ceilings: Opt(T.Record(T.String(), T.Integer({ minimum: 0 }))),
         }),
       ),
       // Words that fail the Anthropic-wire channel probe when its reply contains one

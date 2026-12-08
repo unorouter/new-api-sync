@@ -39,6 +39,12 @@ import {
 } from "@core/testing/answer-fingerprints";
 import { sourceOfFor } from "@core/testing/fingerprint-source";
 import { VerdictStore } from "@core/infra/verdict-store";
+import { loadVerdictCache } from "@core/testing/verdict-cache";
+import {
+  prefixClusterReport,
+  printPrefixClusterReport,
+  setPrefixPolicy,
+} from "@core/testing/prefix-clusters";
 import { readLocaleFromGlobal, setLocale, t } from "@server/i18n";
 import { Command } from "commander";
 import { consola } from "consola";
@@ -349,6 +355,26 @@ program
       saveAnswerFingerprints(summary);
       if (options.json) console.log(JSON.stringify(summary, null, 2));
       else printFingerprintSummary(summary, options.model);
+    },
+  );
+
+program
+  .command("prefix-report")
+  .description(t("CLI.COMMAND.PREFIX_REPORT_DESC"))
+  .option("-c, --config <path>", t("CLI.OPTION.CONFIG_PATH"))
+  .option("--model <glob>", t("CLI.OPTION.FINGERPRINT_MODEL"))
+  .option("--json", t("CLI.OPTION.RECONCILE_JSON"))
+  .action(
+    async (options: { config?: string; model?: string; json?: boolean }) => {
+      const config = await loadConfig(options.config);
+      const store = config.verdictStore
+        ? new VerdictStore(config.verdictStore)
+        : undefined;
+      setPrefixPolicy(config.authenticity?.prefix);
+      await loadVerdictCache(store);
+      const report = prefixClusterReport();
+      if (options.json) console.log(JSON.stringify(report, null, 2));
+      else printPrefixClusterReport(report, options.model);
     },
   );
 

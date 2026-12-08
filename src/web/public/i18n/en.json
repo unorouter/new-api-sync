@@ -258,7 +258,8 @@
       "LANE_REPORT_DESC": "Lane grader: a day's per-lane traffic rollup, or the current window judged without acting (--live)",
       "GRADE_DESC": "Lane grader only: judge the current window and quarantine flagged lanes, independent of the metadata and full-run schedule",
       "CATALOG_DESC": "dump what every provider serves next to what we publish, one row per provider, upstream group and model, into one flat file; read-only, no probes or writes",
-      "COSTS_DESC": "probe spend from the cost ledger in real USD (yuan-labelled relays converted with their cost factor), per provider and day; --breakdown splits one provider's day by verdict, model, seller and lane; read-only"
+      "COSTS_DESC": "probe spend from the cost ledger in real USD (yuan-labelled relays converted with their cost factor), per provider and day; --breakdown splits one provider's day by verdict, model, seller and lane; read-only",
+      "PREFIX_REPORT_DESC": "print hidden prefix clusters per model: the zero, each offset cluster with its provider count, allowed or suspect, and the ceiling; read only"
     },
     "OPTION": {
       "CONFIG_PATH": "config file path",
@@ -765,6 +766,10 @@
       "SKIPPED": "[lane-grader] skipped this tick: {reason}",
       "REPORT_NONE": "[lane-grader] no rollup for {day}",
       "REPORT_NEEDS_CONFIG": "lane-report --live needs targetDb and laneGrader in the config"
+    },
+    "PREFIX": {
+      "REPORT_MODEL": "{model} ({wire}) zero {zero} from {from}, ceiling {ceiling}",
+      "REPORT_CLUSTER": "  +{offset} tokens: {providers} providers, {lanes} lanes, {state} ({names})"
     }
   }
 }
