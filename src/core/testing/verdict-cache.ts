@@ -67,6 +67,12 @@ export interface VerdictEntry {
   // Last large prompt usage check (usage-truth.ts): a merchant that bills a
   // long prompt several times over passes every short probe.
   usageCheckedAt?: string;
+  // The sync itself set this lane's channel to status 2 for an authenticity
+  // fail. The gateway's retest re-enables status 3 but never 2, so only a later
+  // pass may restore it, and only a status 2 the sync set (sync/auth-status.ts).
+  authDisabled?: { channel: string; at: string };
+  // Stamp of the restore, so the store merge does not bring the marker back.
+  authDisabledClearedAt?: string;
   since: string;
 }
 
@@ -199,6 +205,18 @@ export function mergeVerdicts(
         authFailStrikes(loser),
       );
     }
+    const cleared = [winner.authDisabledClearedAt, loser.authDisabledClearedAt]
+      .filter((v): v is string => v !== undefined)
+      .sort()
+      .at(-1);
+    if (cleared) winner.authDisabledClearedAt = cleared;
+    const disabled = [winner.authDisabled, loser.authDisabled]
+      .filter((v): v is { channel: string; at: string } => v !== undefined)
+      .sort((x, y) => (x.at < y.at ? -1 : 1))
+      .at(-1);
+    if (disabled && (!cleared || disabled.at > cleared))
+      winner.authDisabled = disabled;
+    else delete winner.authDisabled;
     const checked = [winner.usageCheckedAt, loser.usageCheckedAt]
       .filter((v): v is string => v !== undefined)
       .sort()
@@ -748,6 +766,34 @@ export const PREFIX_PROBE_TTL_DAYS = 7;
 /** Lanes holding a system prompt probe, for the prefix clustering. */
 export function prefixProbeEntries(): VerdictEntry[] {
   return [...cache.values()].filter((e) => e.prefixProbe !== undefined);
+}
+
+/** Every cached entry, for callers that map channels back to their lane keys. */
+export function verdictEntries(): VerdictEntry[] {
+  return [...cache.values()];
+}
+
+export function markAuthDisabled(key: string, channel: string): void {
+  const entry: VerdictEntry = cache.get(key) ?? { key, since: today() };
+  entry.authDisabled = { channel, at: new Date().toISOString() };
+  cache.set(key, entry);
+  persist();
+}
+
+/** Keys whose channel the sync set to status 2 for an authenticity fail. */
+export function authDisabledKeys(channel: string): string[] {
+  return [...cache.values()]
+    .filter((e) => e.authDisabled?.channel === channel)
+    .map((e) => e.key);
+}
+
+export function clearAuthDisabled(key: string): void {
+  const entry = cache.get(key);
+  if (!entry?.authDisabled) return;
+  delete entry.authDisabled;
+  entry.authDisabledClearedAt = new Date().toISOString();
+  cache.set(key, entry);
+  persist();
 }
 
 export const REASONING_FAIL_REASON = "no-visible-reasoning";

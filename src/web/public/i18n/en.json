@@ -552,7 +552,9 @@
       "VENDOR_CREATE_FAILED": "Failed to create vendor \"{name}\"",
       "ICON_NONE": "none",
       "DEAD_GROUPS_PRUNED": "Pruned {count} dead group(s) from UserUsableGroups/AutoGroups: {names}",
-      "STOCK_SHARED_GROUPS": "Left group(s) {groups} alone: an admin channel on this gateway uses the same name, so the sync publishes none of its own channels there and sets no ratio for them. Rename one side to publish them."
+      "STOCK_SHARED_GROUPS": "Left group(s) {groups} alone: an admin channel on this gateway uses the same name, so the sync publishes none of its own channels there and sets no ratio for them. Rename one side to publish them.",
+      "AUTH_DISABLED": "Set {channel} to status 2 (manual) for an authenticity fail on {key}, so the gateway retest cannot bring it back",
+      "AUTH_RESTORED": "Restored {channel} to status 1, its lane passes authenticity again after the sync had set it to 2"
     },
     "METADATA": {
       "OPENROUTER_FETCH_FAILED": "Failed to fetch OpenRouter models for descriptions",

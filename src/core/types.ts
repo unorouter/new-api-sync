@@ -267,6 +267,13 @@ export interface SyncDiff {
   channels: DiffOperation<Channel>[];
   models: DiffOperation<ModelMeta>[];
   options: DiffOperation<string>[];
+  /** Status changes the sync makes for authenticity (sync/auth-status.ts). */
+  authStatus?: AuthStatusPlan;
+}
+
+export interface AuthStatusPlan {
+  disable: { channel: string; key: string }[];
+  restore: { channel: string; keys: string[] }[];
 }
 
 export interface ApplyError {

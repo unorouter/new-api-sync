@@ -1,3 +1,4 @@
+import { recordAuthStatus } from "@core/sync/auth-status";
 import { pushPrefixClusters } from "@core/testing/prefix-clusters";
 import { pushCacheFraud } from "@core/testing/cache-fraud";
 import { setLedgerCostFactors } from "@core/testing/probe-cost";
@@ -289,6 +290,7 @@ export async function runSync(
     const apply = await applySyncDiff(target, diff, store, liveSnap.channels);
     timingMark("apply");
     applyErrors = apply.errors;
+    recordAuthStatus(diff, apply.errors);
 
     // systemPrompt injection is written on channel CREATE via the diff, but an
     // existing channel whose model wasn't re-tiered this run keeps a stale/absent

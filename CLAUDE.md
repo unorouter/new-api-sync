@@ -195,6 +195,11 @@ The `metadata` cron re-probes stale live lanes of an a7 block with `reverify` (`
 and disables the channel on a fail. The Job dies at 20 minutes and a killed tick loses its option flush,
 which is why reverify starts no lane late in the tick.
 
+An authenticity fail always ends in status 2, never 3, because the gateway's retest re-enables 3 on its own.
+A lane a run keeps without wanting it (filtered run, unverified a7 lane) is set to 2 by the diff (`sync/auth-status.ts`),
+reverify sets 2 as well, and both stamp `authDisabled` on the verdict. Only a stamped 2 comes back to 1, when its lane is
+wanted again with no fresh fail and no blacklist match. A 2 set by hand is never restored.
+
 Probes are `ai-model-verifier`'s rule engine (`testing/authenticity.ts` is a thin adapter), judged against
 the model's maker (`makerForModel`). Only anthropic's findings have authority, except `masked-identity`,
 `fake-200`, `substituted` and `served-model-mismatch`, which judge every maker. Everything else is observe

@@ -552,7 +552,9 @@
       "VENDOR_CREATE_FAILED": "创建供应商 \"{name}\" 失败",
       "ICON_NONE": "无",
       "DEAD_GROUPS_PRUNED": "已从 UserUsableGroups/AutoGroups 清理 {count} 个失效分组：{names}",
-      "STOCK_SHARED_GROUPS": "已跳过分组 {groups}：本网关上有管理员渠道使用相同名称，因此同步不会在这些分组中发布自己的渠道，也不会为其设置倍率。请重命名其中一方后再发布。"
+      "STOCK_SHARED_GROUPS": "已跳过分组 {groups}：本网关上有管理员渠道使用相同名称，因此同步不会在这些分组中发布自己的渠道，也不会为其设置倍率。请重命名其中一方后再发布。",
+      "AUTH_DISABLED": "因 {key} 真实性检测失败，已将 {channel} 设为状态 2（手动），网关重测不会再自动启用它",
+      "AUTH_RESTORED": "已将 {channel} 恢复为状态 1。同步曾因真实性失败将其设为 2，现在该线路重新通过真实性检测"
     },
     "METADATA": {
       "OPENROUTER_FETCH_FAILED": "获取 OpenRouter 模型描述失败",

@@ -2,6 +2,7 @@ import { inferModelType } from "@core/catalog/constants/inference";
 import {
   groupsOnChannels,
   matchesAnyPattern,
+  matchesBlacklist,
   modelsOnChannels,
   parseModelList,
 } from "@core/catalog/constants/patterns";
@@ -9,7 +10,14 @@ import { forEachVendor } from "@core/catalog/constants/vendor-matchers";
 import type { RuntimeConfig } from "@core/config";
 import { readDataPolicy, type DataPolicy } from "@core/data-policy";
 import { BASE_GROUPS, OptionStore } from "@core/sync/option-store";
+import {
+  STATUS_AUTH_DISABLED,
+  buildLaneKeyIndex,
+  freshAuthFailKey,
+  syncAuthDisabledKeys,
+} from "@core/sync/auth-status";
 import type {
+  AuthStatusPlan,
   Channel,
   DesiredState,
   DiffOperation,
@@ -564,6 +572,9 @@ export function buildSyncDiff(
     ),
   );
   const channelOps: DiffOperation<Channel>[] = [];
+  const authStatus: AuthStatusPlan = { disable: [], restore: [] };
+  const laneIndex = buildLaneKeyIndex();
+  const groupMapping = config.groupMapping;
   const existingByName = new Map(snapshot.channels.map((ch) => [ch.name, ch]));
   const desiredByName = new Map(desired.channels.map((ch) => [ch.name, ch]));
 
@@ -594,6 +605,23 @@ export function buildSyncDiff(
     // on probe result). Preserve the live status on update so a sync never
     // clobbers an auto-enabled rate-limited channel back to disabled.
     normalizedDesired.status = existing.status;
+    // A lane the sync itself set to 2 for authenticity is wanted again, so it passed.
+    if (existing.status === STATUS_AUTH_DISABLED) {
+      const keys = syncAuthDisabledKeys(existing);
+      const blacklisted =
+        matchesBlacklist(existing.name, config.blacklist, existing.tag) ||
+        parseModelList(existing.models).some((m) =>
+          matchesBlacklist(m, config.blacklist, existing.tag),
+        );
+      if (
+        keys.length > 0 &&
+        !blacklisted &&
+        !freshAuthFailKey(existing, laneIndex, groupMapping)
+      ) {
+        normalizedDesired.status = 1;
+        authStatus.restore.push({ channel: existing.name, keys });
+      }
+    }
     // Stock stores 1 for a channel created without auto_ban and reads it back.
     if (snapshot.vanilla && normalizedDesired.auto_ban === undefined)
       normalizedDesired.auto_ban = existing.auto_ban;
@@ -647,6 +675,29 @@ export function buildSyncDiff(
         continue;
       channelOps.push({ type: "delete", key: existing.name, existing });
     }
+  }
+
+  // A lane this run keeps without wanting it (a filtered run deletes nothing, an
+  // unverified marketplace lane is kept) but whose authenticity just failed would
+  // be re-enabled by the gateway's retest from status 3, so it goes to 2.
+  const deleted = new Set(
+    channelOps.filter((op) => op.type === "delete").map((op) => op.key),
+  );
+  for (const existing of snapshot.channels) {
+    if (!existing.tag || !managedProviders.has(existing.tag)) continue;
+    if (desiredByName.has(existing.name) || deleted.has(existing.name))
+      continue;
+    if (existing.status === STATUS_AUTH_DISABLED || !inScope(existing))
+      continue;
+    const key = freshAuthFailKey(existing, laneIndex, groupMapping);
+    if (!key) continue;
+    channelOps.push({
+      type: "update",
+      key: existing.name,
+      existing,
+      value: { ...existing, status: STATUS_AUTH_DISABLED },
+    });
+    authStatus.disable.push({ channel: existing.name, key });
   }
 
   const vendorNameToId = buildVendorIdMap(snapshot.vendors);
@@ -793,6 +844,7 @@ export function buildSyncDiff(
     channels: channelOps,
     models: modelOps,
     options: optionOps,
+    authStatus,
   };
 }
 

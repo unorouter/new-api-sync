@@ -7,6 +7,7 @@ import {
   REASONING_FAIL_REASON,
   getVerdict,
   isAuthenticityPassFresh,
+  markAuthDisabled,
 } from "@core/testing/verdict-cache";
 import type { Channel } from "@core/types";
 import type { A7ProviderConfig } from "@core/validations/config";
@@ -92,9 +93,16 @@ export async function reverifyLiveLanes(
   }
   const { byModel } = await fetchListingsByModel(provider, [...liveMarkets]);
 
-  const disableLane = async (ch: Channel, reason: string): Promise<void> => {
+  const disableLane = async (
+    ch: Channel,
+    key: string,
+    reason: string,
+  ): Promise<void> => {
     const ok = await target.updateChannel({ ...ch, status: MANUALLY_DISABLED });
-    if (ok) result.disabled++;
+    if (ok) {
+      result.disabled++;
+      markAuthDisabled(key, ch.name);
+    }
     consola.warn(
       t(ok ? "CORE.REVERIFY.DISABLED" : "CORE.REVERIFY.DISABLE_FAILED", {
         provider: provider.name,
@@ -122,7 +130,7 @@ export async function reverifyLiveLanes(
       isAuthenticityBlacklisted(key) &&
       failReason !== REASONING_FAIL_REASON
     ) {
-      await disableLane(ch, failReason);
+      await disableLane(ch, key, failReason);
       continue;
     }
     if (isAuthenticityPassFresh(getVerdict(key), provider.baseUrl)) continue;
@@ -175,6 +183,7 @@ export async function reverifyLiveLanes(
     if (isAuthenticityBlacklisted(item.key))
       await disableLane(
         item.channel,
+        item.key,
         getVerdict(item.key)?.authenticityReason ?? "",
       );
     else result.inconclusive++;
