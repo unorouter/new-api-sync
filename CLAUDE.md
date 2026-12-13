@@ -155,9 +155,8 @@ edit to those blocks and to the shared blocks (`rateLimit`, `modelMapping`, `gro
 secret also holds `GUEST_API_KEY`), read back.
 
 ```bash
-cd ../infra && BT=$(sops -d secrets/openbao-init.sops.yaml | grep -oP 'root_token:\s*\K\S+')
-{ printf '%s\n' "$BT"; cat payload.json; } | kubectl -n openbao exec -i openbao-0 -- \
-  sh -c 'read -r BAO_TOKEN && export BAO_TOKEN && bao kv patch -method=rw secret/sync-env -'
+(cd ../infra && ./scripts/bao.sh login admin)   # 1h, through Teleport
+bao kv patch -mount=secret sync-env @payload.json
 kubectl -n services annotate externalsecret sync-env force-sync=$(date +%s) --overwrite
 ```
 
@@ -180,7 +179,7 @@ creates no notice and keeps billing the old snapshot, only unpin + pin re-confir
 
 `logs/verdict-cache.json` is the working copy. The shared truth is `new-api-sync/verdict-cache.json` in
 bucket `unorouter-sync` (`verdictStore`, cluster `https://s3.unorouter.com`, local
-`https://s3.unorouter.com:19443` via the `tsh-s3` user unit plus a `/etc/hosts` line). Every `sync run`
+`https://s3.unorouter.com:19443` via the `tsh-s3` user unit, a Teleport TCP route, plus a `/etc/hosts` line). Every `sync run`
 merges it in at start and pushes at end. Without `verdictStore` the sync is local only. Every write saves
 the local file at once, so a killed run keeps what it probed.
 
@@ -278,6 +277,6 @@ A marked lane above `prefix.absorbMax` (500) keeps the `-prefix` name with `pref
 ## Local runs
 
 `TRUSTED_NETWORKS` is pod CIDR + loopback, so the local target is `http://127.0.0.1:13000` from the
-user unit `tsh-newapi` (`kubectl -n services port-forward svc/new-api 13000:3000`, restart after a
-tsh re-login). Never add a home prefix to `TRUSTED_NETWORKS`. The public hostname gives 401 plus an
+user unit `tsh-newapi` (`tsh proxy app newapi --port 13000`, the Teleport route to the gateway; the
+agent pod sits in the pod CIDR, so the gateway still trusts it). Never add a home prefix to `TRUSTED_NETWORKS`. The public hostname gives 401 plus an
 `InvalidCredentialReplayed` alert.
