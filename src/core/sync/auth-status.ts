@@ -140,4 +140,11 @@ export function recordAuthStatus(diff: SyncDiff, errors: ApplyError[]): void {
     for (const k of r.keys) clearAuthDisabled(k);
     consola.info(t("CORE.SYNC.AUTH_RESTORED", { channel: r.channel }));
   }
+  // A full run deletes a failed lane and recreates it at 1 once it passes, which
+  // leaves its marker behind, and a stale marker would let a later 2 set by hand
+  // pass for the sync's own and be restored.
+  for (const op of diff.channels) {
+    if (op.type === "update" || failed.has(op.key)) continue;
+    for (const k of authDisabledKeys(op.key)) clearAuthDisabled(k);
+  }
 }
