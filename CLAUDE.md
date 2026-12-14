@@ -197,13 +197,16 @@ which is why reverify starts no lane late in the tick.
 An authenticity fail always ends in status 2, never 3, because the gateway's retest re-enables 3 on its own.
 A lane a run keeps without wanting it (filtered run, unverified a7 lane) is set to 2 by the diff (`sync/auth-status.ts`),
 reverify sets 2 as well, and both stamp `authDisabled` on the verdict. Only a stamped 2 comes back to 1, when its lane is
-wanted again with no fresh fail and no blacklist match. A 2 set by hand is never restored.
+wanted again with no fresh fail and no blacklist match. A 2 set by hand is never restored. A lane the sync deletes or creates drops its marker,
+so a stale one never vouches for a later 2 set by hand.
 
 Probes are `ai-model-verifier`'s rule engine (`testing/authenticity.ts` is a thin adapter), judged against
 the model's maker (`makerForModel`). Only anthropic's findings have authority, except `masked-identity`,
 `fake-200`, `substituted` and `served-model-mismatch`, which judge every maker. Everything else is observe
 only (`authenticity.observeOnly` per maker or `*`, `[]` promotes a maker) and lands in
 `logs/observe-<date>.jsonl` and store `observe/<hour>.jsonl`. That log is what a maker is promoted from.
+A maker in `authenticity.foreignNeedsBothProbes` fails `foreign` only when both identity probes name another maker and
+neither answer names the maker itself (its `home` and `modelNames`). Otherwise the finding is a note.
 The functional test checks the reply's model field on both the plain and the stream reply.
 
 Claude's tokenizer fingerprint is the only one with a verdict. A delta that moved since the last probe
