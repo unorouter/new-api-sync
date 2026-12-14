@@ -26,7 +26,7 @@ import {
   type TransportFn,
   type VendorId,
 } from "ai-model-verifier";
-import type { MakerId } from "ai-model-verifier/makers";
+import { MAKERS, makerFor, type MakerId } from "ai-model-verifier/makers";
 import { normalizeModelId } from "ai-model-verifier/models";
 import {
   WRAPPED_DELTA,
@@ -176,12 +176,40 @@ const DAILY: readonly RuleId[] = [
 ];
 
 let observeOnlyByMaker: Record<string, readonly string[]> = {};
+let foreignNeedsBothProbes: ReadonlySet<string> = new Set();
 
-/** From config.yml `authenticity.observeOnly`: rules that only log, per maker id or `*`. */
+/** From config.yml `authenticity`: rules that only log (per maker id or `*`), and makers with the strict foreign rule. */
 export function setAuthenticityObserveOnly(
   cfg?: Record<string, readonly string[]>,
+  bothProbes?: readonly string[],
 ): void {
   observeOnlyByMaker = cfg ?? {};
+  foreignNeedsBothProbes = new Set(bothProbes ?? []);
+}
+
+const IDENTITY_PROBES = ["identity", "model-name"];
+
+// Genuine small models drift on one identity question and answer "gpt-4o" there
+// while naming their own maker on the other, so for a listed maker only two
+// foreign answers with no own name are another model.
+function foreignHolds(
+  maker: MakerId | null,
+  probes: RuleRun["probes"],
+): boolean {
+  if (!maker || !foreignNeedsBothProbes.has(maker)) return true;
+  const own = makerFor(MAKERS, maker);
+  const names = [...(own?.home ?? []), ...(own?.modelNames ?? [])].map((n) =>
+    n.toLowerCase(),
+  );
+  const identity = probes.filter((p) => IDENTITY_PROBES.includes(p.label));
+  return (
+    identity.length === IDENTITY_PROBES.length &&
+    identity.every((p) => p.signal === "foreign") &&
+    !identity.some((p) => {
+      const text = (p.responseText ?? "").toLowerCase();
+      return names.some((n) => text.includes(n));
+    })
+  );
 }
 
 function observedFor(maker: MakerId | null): ReadonlySet<string> {
@@ -479,13 +507,27 @@ export async function runAuthenticity(
     ...(opts.extraBody ? { bodyExtras: opts.extraBody } : {}),
     onProbe: probeLog(opts.logKey, replies),
   };
-  const run = await runRules({
+  const raw = await runRules({
     ...lane,
     only,
     checks: battery
       ? { answerFingerprint: { repeats: answerFingerprintRepeats() } }
       : {},
   });
+  const run: RuleRun = foreignHolds(opts.maker, raw.probes)
+    ? raw
+    : {
+        ...raw,
+        findings: raw.findings.map((f) =>
+          f.rule === "foreign" && f.severity === "fail"
+            ? {
+                ...f,
+                severity: "note" as const,
+                reason: `${f.reason} (one probe or own name)`,
+              }
+            : f,
+        ),
+      };
   // A billing note, never authenticity: relays rotating account pools miss caches
   // and report odd cache numbers routinely, which says nothing about the model.
   const cacheProbe = battery

@@ -1084,7 +1084,10 @@ async function reverifyLanes(
     verdicts ?? undefined,
     a7Providers.map((p) => p.name),
   );
-  setAuthenticityObserveOnly(config.authenticity?.observeOnly);
+  setAuthenticityObserveOnly(
+    config.authenticity?.observeOnly,
+    config.authenticity?.foreignNeedsBothProbes,
+  );
   setSelfReferenceAllowed(
     Object.fromEntries(
       config.providers.flatMap((p) =>

@@ -259,6 +259,9 @@ providers:
   #   observeOnly:
   #     deepseek: []
   #     "*": [foreign, quorum]
+  # A maker listed here fails the foreign rule only when both identity probes name
+  # another maker and neither answer names the maker itself.
+  #   foreignNeedsBothProbes: [google]
   # The one-word answer battery every ladder run asks (8 cells, temperature 1),
   # accumulated per lane and judged against the family's trusted profiles before
   # each store push (notes only). repeats per cell per run (3 = 24 calls),

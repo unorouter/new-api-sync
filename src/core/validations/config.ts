@@ -425,6 +425,10 @@ export const ConfigSchema = T.Object({
   authenticity: Opt(
     T.Object({
       observeOnly: Opt(T.Record(T.String(), T.Array(str))),
+      // Maker ids whose `foreign` finding counts only when both identity probes name
+      // another maker and neither names the maker itself (a genuine flash lite answers
+      // "gpt-4o" to one probe and "gemini" to the other).
+      foreignNeedsBothProbes: Opt(T.Array(str)),
       // Provider name to model globs that must return visible reasoning; a lane
       // that answers without it gets an expiring authenticity fail.
       requireReasoning: Opt(T.Record(T.String(), T.Array(str))),
