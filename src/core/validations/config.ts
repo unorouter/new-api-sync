@@ -191,6 +191,10 @@ const OpenAICompatibleProviderSchema = T.Object({
   // One id per effort (gemini-3.7-flash-low, -medium) collapses into a single lane under
   // the base name; the gateway picks the variant from reasoning_effort via `@effort:` keys.
   collapseEfforts: Opt(T.Boolean()),
+  // Overrides the global freeLaneKeyCapUsd for this provider's key.
+  freeLaneKeyCapUsd: Opt(T.Number({ minimum: 0 })),
+  // The key is unlimited but its wallet is verified signup credit, so free lanes stay.
+  freeLaneUncappedOk: Opt(T.Boolean()),
 });
 const ComfyUiTemplateSchema = T.Object(
   {
@@ -403,6 +407,10 @@ export const ConfigSchema = T.Object({
   ),
   // Off: a provider without a costFactor is priced without the margin floor.
   requireCostFactor: Opt(T.Boolean()),
+  // Free lanes on a relay key whose spend is unlimited, or above this many USD, would
+  // let free traffic drain a paid wallet. Set, such a provider publishes no free lane;
+  // unset, the sync only warns at 2 USD.
+  freeLaneKeyCapUsd: Opt(T.Number({ minimum: 0 })),
   globalConcurrency: Opt(T.Integer({ minimum: 1, maximum: 1000 })),
   perUpstreamConcurrency: Opt(T.Integer({ minimum: 1, maximum: 1000 })),
   blacklist: Opt(T.Array(str)),

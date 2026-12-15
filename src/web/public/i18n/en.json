@@ -619,6 +619,8 @@
     "PROVIDER": {
       "USING_EXPLICIT_MODELS": "[{name}] Using {count} explicit model(s)",
       "DISCOVERED_MODELS": "[{name}] Discovered {count} model(s)",
+      "FREE_LANES_UNCAPPED_KEY": "[{name}] key can spend {spend}, above the ${cap} free-lane cap: no free lanes, only paid models are kept",
+      "FREE_LANES_UNCAPPED_KEY_WARN": "[{name}] key can spend {spend}, above ${cap}: its free lanes could drain a paid wallet (set freeLaneKeyCapUsd to drop them, or freeLaneUncappedOk once the wallet is verified signup credit)",
       "DISCOVERY_FETCH": "[discovery] Fetching {label} models from {url}",
       "LABEL_NVIDIA": "NVIDIA NIM",
       "LABEL_OPENROUTER": "OpenRouter",

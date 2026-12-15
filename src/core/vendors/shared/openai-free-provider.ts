@@ -34,6 +34,11 @@ import {
   type EffortFamily,
 } from "../newapi/effort-variants";
 import { buildCapabilityMap, passthroughExposed } from "./capability-map";
+import {
+  DEFAULT_FREE_LANE_KEY_CAP_USD,
+  exceedsFreeLaneCap,
+  readKeySpend,
+} from "./free-key-cap";
 import { discoverModels } from "./generic-discovery";
 import { recordReplyCostRun } from "./cost-tracker";
 import { partitionByVendor } from "./partition";
@@ -102,6 +107,8 @@ function emitFreeTextOffers(opts: {
   publishAs?: Record<string, string>;
   /** Stand-in upstream id -> its effort family (provider config `collapseEfforts`). */
   effortFamilies?: Map<string, EffortFamily>;
+  /** The key may spend past the free-lane cap, so no free offer is emitted. */
+  dropFree?: boolean;
 }): UpstreamOffer[] {
   const offers: UpstreamOffer[] = [];
   const channelType = opts.channelType ?? CHANNEL_TYPES.OPENAI;
@@ -190,7 +197,8 @@ function emitFreeTextOffers(opts: {
     // its free siblings' hasAny, pricing it at groupRatio*adj = 0.
     const free = all.filter((m) => m.isFree);
     const paid = all.filter((m) => !m.isFree);
-    if (free.length > 0) offers.push(buildOffer(vendor, free, true));
+    if (free.length > 0 && !opts.dropFree)
+      offers.push(buildOffer(vendor, free, true));
     if (paid.length > 0) offers.push(buildOffer(vendor, paid, false));
   }
   return offers;
@@ -267,6 +275,53 @@ export async function processOpenAICompatibleFreeProvider(
     if (allModels.length === 0) {
       report.error = t("CORE.ERROR.ALL_MODELS_FILTERED_SHORT");
       return { report, offers, endpointMetadata };
+    }
+    const paidPatterns = providerConfig.paidModels ?? [];
+    const maybePaid = (m: string) =>
+      paidPatterns.length > 0 &&
+      [m, config.modelMapping?.[m] ?? m, m.split("/").pop() ?? m].some((n) =>
+        matchesAnyPattern(n, paidPatterns),
+      );
+    let dropFree = false;
+    if (
+      !providerConfig.freeLaneUncappedOk &&
+      allModels.some((m) => !maybePaid(m))
+    ) {
+      const configuredCap =
+        providerConfig.freeLaneKeyCapUsd ?? config.freeLaneKeyCapUsd;
+      const capUsd = configuredCap ?? DEFAULT_FREE_LANE_KEY_CAP_USD;
+      const spend = await readKeySpend(
+        providerConfig.baseUrl,
+        providerConfig.apiKey,
+      );
+      if (exceedsFreeLaneCap(spend, capUsd)) {
+        // An unlimited relay key hides whether its wallet is signup credit or paid,
+        // so dropping waits for an explicit cap and only a warning shows until then.
+        const enforce = configuredCap !== undefined;
+        consola.warn(
+          t(
+            enforce
+              ? "CORE.PROVIDER.FREE_LANES_UNCAPPED_KEY"
+              : "CORE.PROVIDER.FREE_LANES_UNCAPPED_KEY_WARN",
+            {
+              name,
+              spend: spend?.unlimited
+                ? "unlimited"
+                : `$${(spend?.remainingUsd ?? 0).toFixed(2)}`,
+              cap: capUsd,
+            },
+          ),
+        );
+        if (enforce) {
+          dropFree = true;
+          allModels = allModels.filter(maybePaid);
+          // Reported as a success with no offers, so the diff retires the free lanes.
+          if (allModels.length === 0) {
+            report.success = true;
+            return { report, offers, endpointMetadata };
+          }
+        }
+      }
     }
     let effortFamilies: Map<string, EffortFamily> | undefined;
     if (providerConfig.collapseEfforts) {
@@ -357,6 +412,7 @@ export async function processOpenAICompatibleFreeProvider(
             paramOverride: paramOverride,
             publishAs: providerConfig.publishAs,
             effortFamilies,
+            dropFree,
             metadataByModel: getMetadataFromEnabledModels(
               providerConfig.enabledModels,
             ),
@@ -439,6 +495,7 @@ export async function processOpenAICompatibleFreeProvider(
           paramOverride: paramOverride,
           publishAs: providerConfig.publishAs,
           effortFamilies,
+          dropFree,
           metadataByModel: getMetadataFromEnabledModels(
             providerConfig.enabledModels,
           ),

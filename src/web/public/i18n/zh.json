@@ -619,6 +619,8 @@
     "PROVIDER": {
       "USING_EXPLICIT_MODELS": "[{name}] 使用 {count} 个显式模型",
       "DISCOVERED_MODELS": "[{name}] 发现 {count} 个模型",
+      "FREE_LANES_UNCAPPED_KEY": "[{name}] 该密钥可消费 {spend}，超过免费通道上限 ${cap}：不发布免费通道，只保留付费模型",
+      "FREE_LANES_UNCAPPED_KEY_WARN": "[{name}] 该密钥可消费 {spend}，超过 ${cap}：其免费通道可能耗尽付费钱包（设置 freeLaneKeyCapUsd 以移除，或在确认钱包只是注册赠送额度后设置 freeLaneUncappedOk）",
       "DISCOVERY_FETCH": "[discovery] 正在从 {url} 获取 {label} 模型",
       "LABEL_NVIDIA": "NVIDIA NIM",
       "LABEL_OPENROUTER": "OpenRouter",
