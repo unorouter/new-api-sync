@@ -483,6 +483,10 @@ export const ConfigSchema = T.Object({
           minDays: Opt(T.Integer({ minimum: 1 })),
         }),
       ),
+      // Daily raw source facts on Google lanes (observe log `geminiSourceProbe`).
+      // errorMarkers are substrings listed when the deliberately invalid request's
+      // error body contains them.
+      geminiSourceProbe: Opt(T.Object({ errorMarkers: Opt(T.Array(str)) })),
       // Words that fail the Anthropic-wire channel probe when its reply contains one
       // (case-insensitive): a relay that names its real backend.
       anthropicReplyDenylist: Opt(T.Array(str)),

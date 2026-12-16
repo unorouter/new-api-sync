@@ -381,6 +381,17 @@ authenticity:
   # Words that fail the Anthropic-wire channel probe when the reply contains one
   # (case-insensitive), for relays that name their real backend.
   # anthropicReplyDenylist: [some-backend]
+  # Daily raw source facts on Google lanes (observe log `geminiSourceProbe`, never a
+  # verdict). errorMarkers are listed in `invalid.errorMentions` when the error body
+  # of the deliberately invalid request contains them.
+  geminiSourceProbe:
+    errorMarkers:
+      - aiplatform.googleapis.com
+      - generativelanguage.googleapis.com
+      - cloudcode-pa
+      - exhausted your capacity
+      - Publisher Model
+      - reset after
 
 # Anthropic-vendor models (globs) that also publish "<model>[1m]" on their channel; a
 # request to the alias appends `values` to the request header `header`.

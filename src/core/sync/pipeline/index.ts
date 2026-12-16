@@ -1,3 +1,4 @@
+import { setGeminiSourceProbe } from "@core/testing/gemini-source-probe";
 import { ownedChannels } from "@core/sync/ownership";
 import {
   buildReverseMapping,
@@ -248,6 +249,7 @@ async function buildDesiredState(
     config.authenticity?.observeOnly,
     config.authenticity?.foreignNeedsBothProbes,
   );
+  setGeminiSourceProbe(config.authenticity?.geminiSourceProbe);
   setSelfReferenceAllowed(
     Object.fromEntries(
       config.providers.flatMap((p) =>

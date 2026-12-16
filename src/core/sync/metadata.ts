@@ -4,6 +4,7 @@
 // Metadata sources move independently of availability, so this runs every 15
 // minutes while the probing full sync runs nightly.
 
+import { setGeminiSourceProbe } from "@core/testing/gemini-source-probe";
 import { setLedgerCostFactors } from "@core/testing/probe-cost";
 import { ownedChannels } from "@core/sync/ownership";
 import { applyChannelParamOverride } from "@core/pricing/param-override";
@@ -1088,6 +1089,7 @@ async function reverifyLanes(
     config.authenticity?.observeOnly,
     config.authenticity?.foreignNeedsBothProbes,
   );
+  setGeminiSourceProbe(config.authenticity?.geminiSourceProbe);
   setSelfReferenceAllowed(
     Object.fromEntries(
       config.providers.flatMap((p) =>

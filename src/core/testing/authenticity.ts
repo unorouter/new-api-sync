@@ -41,6 +41,10 @@ import {
 } from "./answer-fingerprints";
 import { consola } from "consola";
 import { cannedReplyMarker, injectedLinkMarker } from "./canned-replies";
+import {
+  probeGeminiSource,
+  type GeminiSourceSample,
+} from "./gemini-source-probe";
 import { recordReplyCost } from "./probe-cost";
 import { recordProbeRequestId } from "./probe-ids";
 import type { AuthenticityProbeLog } from "./types";
@@ -365,7 +369,11 @@ function observe(
   observed: ReadonlySet<string>,
   decisive: Finding | undefined,
   cacheProbe: CacheProbeSample | undefined,
-  extra: { knowledge?: KnowledgeSample; toolShape?: ToolShapeSample } = {},
+  extra: {
+    knowledge?: KnowledgeSample;
+    toolShape?: ToolShapeSample;
+    geminiSource?: GeminiSourceSample;
+  } = {},
 ): void {
   const wouldFlag = run.findings
     .filter((f) => f.severity !== "note" && observed.has(f.rule))
@@ -422,6 +430,7 @@ function observe(
     ...(cacheProbe ? { cacheProbe } : {}),
     ...(extra.knowledge ? { knowledgeProbe: extra.knowledge } : {}),
     ...(extra.toolShape ? { toolShapeProbe: extra.toolShape } : {}),
+    ...(extra.geminiSource ? { geminiSourceProbe: extra.geminiSource } : {}),
     ...(history ? { laneHistory: history } : {}),
   });
   recordFingerprintRun({
@@ -549,6 +558,10 @@ export async function runAuthenticity(
   const toolShape = battery
     ? await probeToolShape(lane).catch(() => undefined)
     : undefined;
+  const geminiSource =
+    battery && opts.maker === "google" && opts.wire === "openai"
+      ? await probeGeminiSource(opts).catch(() => undefined)
+      : undefined;
   if (cacheProbe?.state === "cache-read-on-cold")
     consola.info(
       t("CORE.TESTER.CACHE_PROBE_COLD", {
@@ -605,6 +618,7 @@ export async function runAuthenticity(
   observe(opts, run, observed, decisive, cacheProbe, {
     ...(knowledge ? { knowledge } : {}),
     ...(toolShape ? { toolShape } : {}),
+    ...(geminiSource ? { geminiSource } : {}),
   });
   for (const f of run.findings.filter((f) => f.severity === "note"))
     consola.info(
