@@ -63,7 +63,7 @@ export function ServerHealthCard(props: { healthData: HealthData }) {
                     props.healthData.lastRun.timestamp,
                   ).toLocaleString()}
                 </div>
-                <div className="text-muted-foreground text-xs">
+                <div className="text-xs text-muted-foreground">
                   {t("HEALTH.LAST_RUN_SUMMARY", {
                     passed: props.healthData.lastRun.passed,
                     total: props.healthData.lastRun.total,

@@ -31,7 +31,7 @@ export function MyFormSwitch<T extends FieldValues>(
               </FormLabel>
             ) : null}
             {props.description ? (
-              <span className="text-muted-foreground max-w-75 text-[11px]">
+              <span className="max-w-75 text-[11px] text-muted-foreground">
                 {props.description}
               </span>
             ) : null}

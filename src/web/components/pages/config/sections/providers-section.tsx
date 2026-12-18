@@ -91,7 +91,7 @@ export function ProvidersSection() {
       </CardHeader>
       <CardContent className="space-y-3">
         {providers.fields.length === 0 ? (
-          <p className="text-muted-foreground text-sm">
+          <p className="text-sm text-muted-foreground">
             {t("CONFIG.PROVIDERS.EMPTY")}
           </p>
         ) : null}

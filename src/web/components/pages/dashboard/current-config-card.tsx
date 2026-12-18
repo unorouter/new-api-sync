@@ -31,7 +31,7 @@ export function CurrentConfigCard(props: {
             {props.metrics.providerBreakdown?.total ?? 0}
           </Row>
           <Row label={t("HEALTH.PROVIDERS_BREAKDOWN")}>
-            <span className="text-muted-foreground text-xs">
+            <span className="text-xs text-muted-foreground">
               {props.metrics.providerBreakdown
                 ? Object.entries(props.metrics.providerBreakdown)
                     .filter((entry) => entry[0] !== "total")

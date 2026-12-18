@@ -54,7 +54,7 @@ export function ConfigPage() {
           <CardTitle>{t("CONFIG.TITLE")}</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-destructive text-sm">
+          <p className="text-sm text-destructive">
             {t("CONFIG.LOAD_ERROR", { error: String(config.error) })}
           </p>
         </CardContent>
@@ -146,19 +146,19 @@ function ConfigForm(props: {
           <div className="fixed right-6 bottom-6 z-50">
             <Card
               size="sm"
-              className="bg-background/95 supports-backdrop-filter:bg-background/80 shadow-lg backdrop-blur"
+              className="bg-background/95 shadow-lg backdrop-blur supports-backdrop-filter:bg-background/80"
             >
               <CardContent className="flex items-center gap-3 py-3">
                 <div className="flex flex-col gap-0.5">
-                  <span className="text-muted-foreground font-mono text-xs">
+                  <span className="font-mono text-xs text-muted-foreground">
                     {props.path}
                   </span>
                   {lastServerError ? (
-                    <span className="text-destructive text-xs">
+                    <span className="text-xs text-destructive">
                       {lastServerError}
                     </span>
                   ) : dirty ? (
-                    <span className="text-muted-foreground text-xs">
+                    <span className="text-xs text-muted-foreground">
                       {t("CONFIG.UNSAVED")}
                     </span>
                   ) : null}

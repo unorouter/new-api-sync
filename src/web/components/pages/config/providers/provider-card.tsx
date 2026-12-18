@@ -88,7 +88,7 @@ export function ProviderCard(props: Props) {
         <CollapsiblePanel>
           <div className="space-y-6 border-t px-4 py-4">
             <ProviderCommonFields index={props.index} />
-            <div className="border-border border-t pt-4">
+            <div className="border-t border-border pt-4">
               {renderTypePanel(type, props.index)}
             </div>
           </div>

@@ -26,7 +26,7 @@ export function App() {
         <header className="mb-8 flex items-start justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold">{t("APP.TITLE")}</h1>
-            <p className="text-muted-foreground mt-1">{t("APP.SUBTITLE")}</p>
+            <p className="mt-1 text-muted-foreground">{t("APP.SUBTITLE")}</p>
           </div>
           <div className="flex items-center gap-2">
             <LanguageToggle />

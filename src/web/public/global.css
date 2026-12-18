@@ -93,7 +93,7 @@
   }
 
   body {
-    @apply bg-background text-foreground selection:bg-primary selection:text-primary-foreground overflow-x-hidden font-sans;
+    @apply overflow-x-hidden bg-background font-sans text-foreground selection:bg-primary selection:text-primary-foreground;
   }
 
   button {

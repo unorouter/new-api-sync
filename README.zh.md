@@ -38,29 +38,29 @@ bun ui                                  # 控制台 http://localhost:3000
 
 ## 命令
 
-| 命令 | 作用 |
-| --- | --- |
-| `sync run` | 发现、实测、定价并应用。可用 `--only`、`--models`、`--type` 缩小范围 |
-| `sync metadata` | 不实测，只刷新模型元数据和价格 |
-| `sync reset` | 删除同步创建的全部内容 |
-| `sync balance` | 查看上游账户余额 |
-| `sync reconcile` | 对账上游与网关的用量日志，有无法解释的用量时退出码为 1 |
-| `sync catalog` | 只读，对比上游列表与已上架模型 |
-| `sync ui` | 启动控制台 |
+| 命令             | 作用                                                                 |
+| ---------------- | -------------------------------------------------------------------- |
+| `sync run`       | 发现、实测、定价并应用。可用 `--only`、`--models`、`--type` 缩小范围 |
+| `sync metadata`  | 不实测，只刷新模型元数据和价格                                       |
+| `sync reset`     | 删除同步创建的全部内容                                               |
+| `sync balance`   | 查看上游账户余额                                                     |
+| `sync reconcile` | 对账上游与网关的用量日志，有无法解释的用量时退出码为 1               |
+| `sync catalog`   | 只读，对比上游列表与已上架模型                                       |
+| `sync ui`        | 启动控制台                                                           |
 
 ## 配置
 
 全部字段见 `config.example.yml`，常用部分如下。
 
-| 键 | 用途 |
-| --- | --- |
-| `target` | 网关地址、访问令牌和用户 ID |
-| `providers` | 每个上游一段（`newapi`、`openrouter`、`nvidia`、`openai-compatible` 等） |
-| `blacklist` | 要跳过的模型通配符，`provider/glob` 只作用于某个上游 |
-| `modelMapping`、`groupMapping` | 重命名模型或上游分组标签中的片段 |
-| `priceAdjustment` | 按上游、厂商、模型通配符或类型加价或打折 |
-| `channelParamOverride` | 为名称匹配的渠道追加 `param_override` 操作 |
-| `verdictStore` | 可选的 S3 存储桶，让多台机器共享同一份实测缓存 |
+| 键                             | 用途                                                                     |
+| ------------------------------ | ------------------------------------------------------------------------ |
+| `target`                       | 网关地址、访问令牌和用户 ID                                              |
+| `providers`                    | 每个上游一段（`newapi`、`openrouter`、`nvidia`、`openai-compatible` 等） |
+| `blacklist`                    | 要跳过的模型通配符，`provider/glob` 只作用于某个上游                     |
+| `modelMapping`、`groupMapping` | 重命名模型或上游分组标签中的片段                                         |
+| `priceAdjustment`              | 按上游、厂商、模型通配符或类型加价或打折                                 |
+| `channelParamOverride`         | 为名称匹配的渠道追加 `param_override` 操作                               |
+| `verdictStore`                 | 可选的 S3 存储桶，让多台机器共享同一份实测缓存                           |
 
 `config.global.yml`（可选）存放所有命名配置共用的设置，如语言、主题和共享黑名单。
 

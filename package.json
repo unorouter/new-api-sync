@@ -10,7 +10,7 @@
     "ui": "bun run src/cli/index.ts ui",
     "typecheck": "tsc",
     "build": "bun run src/build.ts",
-    "prettier": "prettier --write ."
+    "prettier": "oxfmt"
   },
   "dependencies": {
     "@base-ui/react": "1.5.0",
@@ -53,8 +53,7 @@
     "@types/react-dom": "19.2.3",
     "@types/remove-markdown": "0.3.4",
     "bun-plugin-tailwind": "0.1.2",
-    "prettier": "3.8.3",
-    "prettier-plugin-tailwindcss": "0.8.0",
+    "oxfmt": "^0.83.0",
     "tailwindcss": "4.3.0"
   },
   "peerDependencies": {

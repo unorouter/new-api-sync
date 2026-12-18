@@ -100,7 +100,7 @@ export function GlobalSettingsSection() {
       <CardContent className="space-y-6">
         <div className="grid gap-2">
           <Label>{t("CONFIG.GLOBAL.BLACKLIST")}</Label>
-          <p className="text-muted-foreground text-xs">
+          <p className="text-xs text-muted-foreground">
             {t("CONFIG.GLOBAL_SETTINGS.BLACKLIST_HELP")}
           </p>
           {blacklist.map((value, index) => (
@@ -141,7 +141,7 @@ export function GlobalSettingsSection() {
 
         <div className="grid gap-2">
           <Label>{t("CONFIG.GLOBAL.MODEL_MAPPING")}</Label>
-          <p className="text-muted-foreground text-xs">
+          <p className="text-xs text-muted-foreground">
             {t("CONFIG.GLOBAL_SETTINGS.MODEL_MAPPING_HELP")}
           </p>
           {mapping.map(([key, value], index) => (
@@ -192,7 +192,7 @@ export function GlobalSettingsSection() {
         </div>
         <div className="grid gap-2">
           <Label>{t("CONFIG.GLOBAL.GROUP_MAPPING")}</Label>
-          <p className="text-muted-foreground text-xs">
+          <p className="text-xs text-muted-foreground">
             {t("CONFIG.GLOBAL_SETTINGS.GROUP_MAPPING_HELP")}
           </p>
           {groupMapping.map(([key, value], index) => (

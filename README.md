@@ -38,29 +38,29 @@ Or grab a binary from [Releases](https://github.com/unorouter/new-api-sync/relea
 
 ## Commands
 
-| Command | What it does |
-| --- | --- |
-| `sync run` | Discover, probe, price and apply. `--only`, `--models`, `--type` narrow it |
-| `sync metadata` | Refresh model metadata and prices without probing |
-| `sync reset` | Delete everything the sync created |
-| `sync balance` | Upstream account balances |
-| `sync reconcile` | Upstream usage logs against the gateway's, exit 1 on unaccounted usage |
-| `sync catalog` | Read only, what an upstream lists against what is published |
-| `sync ui` | The dashboard |
+| Command          | What it does                                                               |
+| ---------------- | -------------------------------------------------------------------------- |
+| `sync run`       | Discover, probe, price and apply. `--only`, `--models`, `--type` narrow it |
+| `sync metadata`  | Refresh model metadata and prices without probing                          |
+| `sync reset`     | Delete everything the sync created                                         |
+| `sync balance`   | Upstream account balances                                                  |
+| `sync reconcile` | Upstream usage logs against the gateway's, exit 1 on unaccounted usage     |
+| `sync catalog`   | Read only, what an upstream lists against what is published                |
+| `sync ui`        | The dashboard                                                              |
 
 ## Configuration
 
 `config.example.yml` documents every field. The parts most setups touch are below.
 
-| Key | Purpose |
-| --- | --- |
-| `target` | Gateway URL, access token and user id |
-| `providers` | One block per upstream (`newapi`, `openrouter`, `nvidia`, `openai-compatible` and more) |
-| `blacklist` | Model globs to skip, `provider/glob` scopes one to a provider |
-| `modelMapping`, `groupMapping` | Rename models, or fragments of upstream group labels |
-| `priceAdjustment` | Markup or discount per provider, vendor, model glob or type |
-| `channelParamOverride` | Extra `param_override` operations for channels matching a glob |
-| `verdictStore` | Optional S3 bucket so several machines share one probe cache |
+| Key                            | Purpose                                                                                 |
+| ------------------------------ | --------------------------------------------------------------------------------------- |
+| `target`                       | Gateway URL, access token and user id                                                   |
+| `providers`                    | One block per upstream (`newapi`, `openrouter`, `nvidia`, `openai-compatible` and more) |
+| `blacklist`                    | Model globs to skip, `provider/glob` scopes one to a provider                           |
+| `modelMapping`, `groupMapping` | Rename models, or fragments of upstream group labels                                    |
+| `priceAdjustment`              | Markup or discount per provider, vendor, model glob or type                             |
+| `channelParamOverride`         | Extra `param_override` operations for channels matching a glob                          |
+| `verdictStore`                 | Optional S3 bucket so several machines share one probe cache                            |
 
 `config.global.yml` (optional) holds settings shared by every named config, like locale, theme and a shared blacklist.
 

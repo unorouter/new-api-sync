@@ -29,7 +29,7 @@ export function RunsTable(props: Props) {
 
   if (runs.error) {
     return (
-      <p className="text-destructive text-sm">
+      <p className="text-sm text-destructive">
         {t("HISTORY.RUNS.LOAD_ERROR", { error: String(runs.error) })}
       </p>
     );
@@ -37,7 +37,7 @@ export function RunsTable(props: Props) {
 
   if (!runs.data || runs.data.length === 0) {
     return (
-      <p className="text-muted-foreground text-sm">{t("HISTORY.RUNS.EMPTY")}</p>
+      <p className="text-sm text-muted-foreground">{t("HISTORY.RUNS.EMPTY")}</p>
     );
   }
 
@@ -58,7 +58,7 @@ export function RunsTable(props: Props) {
             <tr
               key={run.id}
               onClick={() => props.onSelect(run.id)}
-              className="hover:bg-muted/40 cursor-pointer border-t transition-colors [&>td]:px-3 [&>td]:py-2"
+              className="cursor-pointer border-t transition-colors hover:bg-muted/40 [&>td]:px-3 [&>td]:py-2"
             >
               <td className="font-mono text-xs">
                 {formatTimestamp(run.timestamp)}
@@ -74,7 +74,7 @@ export function RunsTable(props: Props) {
                 </Badge>
               </td>
               <td className="text-right">{run.total}</td>
-              <td className="text-muted-foreground text-right text-xs">
+              <td className="text-right text-xs text-muted-foreground">
                 {formatSize(run.size)}
               </td>
             </tr>

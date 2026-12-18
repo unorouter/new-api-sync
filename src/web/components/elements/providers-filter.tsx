@@ -98,15 +98,15 @@ export function ProvidersFilter(props: {
               "bg-popover text-popover-foreground border-border data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 w-56 origin-(--transform-origin) overflow-hidden rounded-md border p-0 shadow-md outline-none",
             )}
           >
-            <div className="border-border border-b p-2">
+            <div className="border-b border-border p-2">
               <Combobox.Input
                 placeholder={t("SYNC.FILTER.SEARCH_PROVIDERS")}
-                className="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 h-8 w-full rounded-md border bg-transparent px-2 text-sm outline-none focus-visible:ring-3"
+                className="h-8 w-full rounded-md border border-input bg-transparent px-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               />
             </div>
             <Combobox.List className="max-h-64 overflow-y-auto p-1">
               <Combobox.Empty>
-                <div className="text-muted-foreground py-4 text-center text-xs">
+                <div className="py-4 text-center text-xs text-muted-foreground">
                   {t("SYNC.FILTER.NO_PROVIDERS")}
                 </div>
               </Combobox.Empty>
@@ -134,7 +134,7 @@ export function ProvidersFilter(props: {
                     <span className="flex-1 truncate font-mono text-xs">
                       {item.name}
                     </span>
-                    <span className="text-muted-foreground font-mono text-[10px] uppercase">
+                    <span className="font-mono text-[10px] text-muted-foreground uppercase">
                       {item.type}
                     </span>
                   </Combobox.Item>
@@ -147,7 +147,7 @@ export function ProvidersFilter(props: {
                 <button
                   type="button"
                   onClick={() => props.onChange([])}
-                  className="hover:bg-accent hover:text-accent-foreground w-full cursor-default rounded-none px-2 py-1.5 text-center text-xs outline-none"
+                  className="w-full cursor-default rounded-none px-2 py-1.5 text-center text-xs outline-none hover:bg-accent hover:text-accent-foreground"
                 >
                   {t("SYNC.FILTER.CLEAR", {
                     total: props.options.length,

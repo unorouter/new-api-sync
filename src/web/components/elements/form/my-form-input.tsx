@@ -78,7 +78,7 @@ export function MyFormInput<T extends FieldValues>(props: MyFormInputProps<T>) {
                 <button
                   type="button"
                   onClick={() => setRevealed((v) => !v)}
-                  className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 -translate-y-1/2"
+                  className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                   tabIndex={-1}
                 >
                   {revealed ? (

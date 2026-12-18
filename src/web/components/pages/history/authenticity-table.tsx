@@ -44,7 +44,7 @@ export function AuthenticityTable() {
 
   if (authenticity.error) {
     return (
-      <p className="text-destructive text-sm">
+      <p className="text-sm text-destructive">
         {t("HISTORY.AUTHENTICITY.LOAD_ERROR", {
           error: String(authenticity.error),
         })}
@@ -54,7 +54,7 @@ export function AuthenticityTable() {
 
   if (!authenticity.data || authenticity.data.length === 0) {
     return (
-      <p className="text-muted-foreground text-sm">
+      <p className="text-sm text-muted-foreground">
         {t("HISTORY.AUTHENTICITY.EMPTY")}
       </p>
     );
@@ -97,7 +97,7 @@ export function AuthenticityTable() {
                     className={
                       entry.verdict === "pass"
                         ? "rounded bg-emerald-500/15 px-1.5 py-0.5 text-xs font-medium text-emerald-600 dark:text-emerald-400"
-                        : "bg-destructive/15 text-destructive rounded px-1.5 py-0.5 text-xs font-medium"
+                        : "rounded bg-destructive/15 px-1.5 py-0.5 text-xs font-medium text-destructive"
                     }
                   >
                     {entry.verdict === "pass"
@@ -108,7 +108,7 @@ export function AuthenticityTable() {
                 <td className="font-mono text-xs">{entry.provider}</td>
                 <td className="font-mono text-xs">{entry.group}</td>
                 <td className="font-mono text-xs">{entry.model}</td>
-                <td className="text-muted-foreground text-xs">
+                <td className="text-xs text-muted-foreground">
                   {formatSince(entry.since)}
                 </td>
                 <td className="text-xs">{entry.reason}</td>
@@ -144,7 +144,7 @@ export function AuthenticityTable() {
             </DialogDescription>
           </DialogHeader>
           {confirmKey !== null ? (
-            <p className="bg-muted rounded-md px-3 py-2 font-mono text-xs">
+            <p className="rounded-md bg-muted px-3 py-2 font-mono text-xs">
               {confirmKey}
             </p>
           ) : null}

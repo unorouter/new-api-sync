@@ -54,7 +54,7 @@ export function RunDetail(props: Props) {
           <ChevronLeftIcon />
           {t("HISTORY.RUN.BACK")}
         </Button>
-        <span className="text-muted-foreground font-mono text-xs">
+        <span className="font-mono text-xs text-muted-foreground">
           {props.id}
         </span>
       </div>
@@ -62,11 +62,11 @@ export function RunDetail(props: Props) {
       {run.isPending ? (
         <Skeleton className="h-64 w-full" />
       ) : run.error ? (
-        <p className="text-destructive text-sm">
+        <p className="text-sm text-destructive">
           {t("HISTORY.RUN.LOAD_ERROR", { error: String(run.error) })}
         </p>
       ) : !run.data ? (
-        <p className="text-muted-foreground text-sm">
+        <p className="text-sm text-muted-foreground">
           {t("HISTORY.RUN.EMPTY")}
         </p>
       ) : (
@@ -98,7 +98,7 @@ function RunBody(props: { data: RunData }) {
   // If the report has nothing at all, fall back to the original empty state.
   if (!hasResults && !hasSummary && !hasPricing && !hasEndpoints) {
     return (
-      <p className="text-muted-foreground text-sm">{t("HISTORY.RUN.EMPTY")}</p>
+      <p className="text-sm text-muted-foreground">{t("HISTORY.RUN.EMPTY")}</p>
     );
   }
 
@@ -249,10 +249,10 @@ function SummaryView(props: {
 
             {summary.errors && summary.errors.length > 0 ? (
               <div className="mt-4 space-y-1">
-                <p className="text-destructive text-xs font-medium">
+                <p className="text-xs font-medium text-destructive">
                   {t("HISTORY.RUN.SUMMARY.ERRORS")}
                 </p>
-                <ul className="text-destructive space-y-1 text-xs">
+                <ul className="space-y-1 text-xs text-destructive">
                   {summary.errors.map((e, i) => (
                     <li key={i} className="font-mono">
                       [{e.phase}/{e.key}] {e.message}
@@ -274,7 +274,7 @@ function SummaryView(props: {
           </CardHeader>
           <CardContent className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="text-muted-foreground text-xs">
+              <thead className="text-xs text-muted-foreground">
                 <tr className="border-b">
                   <th className="px-2 py-2 text-left font-medium">
                     {t("HISTORY.RUN.SUMMARY.COL_NAME")}
@@ -311,7 +311,7 @@ function SummaryView(props: {
                           {t("HISTORY.RUN.SUMMARY.OK")}
                         </Badge>
                       ) : (
-                        <span className="text-destructive flex items-center gap-1 text-xs">
+                        <span className="flex items-center gap-1 text-xs text-destructive">
                           <Badge variant="destructive" className="text-[10px]">
                             {t("HISTORY.RUN.SUMMARY.FAIL")}
                           </Badge>
@@ -366,7 +366,7 @@ function SummaryView(props: {
 function Stat(props: { label: string; value: string | number }) {
   return (
     <div className="flex flex-col">
-      <span className="text-muted-foreground text-xs">{props.label}</span>
+      <span className="text-xs text-muted-foreground">{props.label}</span>
       <span className="font-mono">{props.value}</span>
     </div>
   );
@@ -409,7 +409,7 @@ function ResultsView(props: { results: Result[] }) {
 
   if (props.results.length === 0) {
     return (
-      <p className="text-muted-foreground text-sm">{t("HISTORY.RUN.EMPTY")}</p>
+      <p className="text-sm text-muted-foreground">{t("HISTORY.RUN.EMPTY")}</p>
     );
   }
 
@@ -465,7 +465,7 @@ function ResultsTable(props: {
 
   if (filtered.length === 0) {
     return (
-      <p className="text-muted-foreground text-sm">{t("HISTORY.RUN.EMPTY")}</p>
+      <p className="text-sm text-muted-foreground">{t("HISTORY.RUN.EMPTY")}</p>
     );
   }
 
@@ -488,7 +488,7 @@ function ResultRow(props: { result: Result }) {
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       <div className="rounded-md border">
-        <CollapsibleTrigger className="hover:bg-muted/50 flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left text-sm">
+        <CollapsibleTrigger className="flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left text-sm hover:bg-muted/50">
           <ChevronRightIcon
             className={`size-4 shrink-0 transition-transform duration-200 ${open ? "rotate-90" : ""}`}
           />
@@ -513,19 +513,19 @@ function ResultRow(props: { result: Result }) {
           )}
 
           {r.http.latencyMs !== undefined && (
-            <span className="text-muted-foreground font-mono text-xs">
+            <span className="font-mono text-xs text-muted-foreground">
               {r.http.latencyMs}ms
             </span>
           )}
 
           {r.cost !== null && (
-            <span className="text-muted-foreground font-mono text-xs">
+            <span className="font-mono text-xs text-muted-foreground">
               ${r.cost.toFixed(6)}
             </span>
           )}
 
           {r.http.error && !r.http.pass && (
-            <span className="text-destructive max-w-48 truncate text-xs">
+            <span className="max-w-48 truncate text-xs text-destructive">
               {r.http.error}
             </span>
           )}
@@ -597,19 +597,19 @@ function ExchangeDetail(props: { exchange: Exchange }) {
             : t("HISTORY.RUN.STATUS_FAIL")}
         </Badge>
         {ex.status !== undefined && (
-          <span className="text-muted-foreground font-mono">
+          <span className="font-mono text-muted-foreground">
             {t("HISTORY.RUN.STATUS_CODE", { code: ex.status })}
           </span>
         )}
         {ex.latencyMs !== undefined && (
-          <span className="text-muted-foreground font-mono">
+          <span className="font-mono text-muted-foreground">
             {t("HISTORY.RUN.LATENCY_MS", { ms: ex.latencyMs })}
           </span>
         )}
         {ex.error && <span className="text-destructive">{ex.error}</span>}
       </div>
 
-      <div className="text-muted-foreground font-mono text-xs break-all">
+      <div className="font-mono text-xs break-all text-muted-foreground">
         POST {ex.request.url}
       </div>
 
@@ -634,14 +634,14 @@ function ExchangeDetail(props: { exchange: Exchange }) {
       <DetailSection title={t("HISTORY.RUN.RESPONSE_BODY")}>
         {ex.response !== null && ex.response !== undefined ? (
           typeof ex.response === "string" ? (
-            <pre className="bg-muted overflow-x-auto rounded-md p-3 text-xs whitespace-pre-wrap">
+            <pre className="overflow-x-auto rounded-md bg-muted p-3 text-xs whitespace-pre-wrap">
               {ex.response}
             </pre>
           ) : (
             <JsonBlock data={ex.response} />
           )
         ) : (
-          <p className="text-muted-foreground text-xs italic">
+          <p className="text-xs text-muted-foreground italic">
             {t("HISTORY.RUN.NO_DATA")}
           </p>
         )}
@@ -670,12 +670,12 @@ function DetailSection(props: { title: string; children: React.ReactNode }) {
 function HeadersTable(props: { headers: Record<string, string> }) {
   const entries = Object.entries(props.headers);
   return (
-    <div className="bg-muted overflow-x-auto rounded-md p-2">
+    <div className="overflow-x-auto rounded-md bg-muted p-2">
       <table className="text-xs">
         <tbody>
           {entries.map(([k, v]) => (
             <tr key={k}>
-              <td className="text-muted-foreground pr-3 align-top font-mono whitespace-nowrap">
+              <td className="pr-3 align-top font-mono whitespace-nowrap text-muted-foreground">
                 {k}
               </td>
               <td className="font-mono break-all">{v}</td>
@@ -695,7 +695,7 @@ function JsonBlock(props: { data: unknown }) {
     text = String(props.data);
   }
   return (
-    <pre className="bg-muted max-h-96 overflow-x-auto rounded-md p-3 text-xs whitespace-pre-wrap">
+    <pre className="max-h-96 overflow-x-auto rounded-md bg-muted p-3 text-xs whitespace-pre-wrap">
       {text}
     </pre>
   );
@@ -771,7 +771,7 @@ function PricingGateView(props: { entries: PricingGate[] }) {
           placeholder={t("HISTORY.RUN.PRICING.FILTER_PLACEHOLDER")}
           className="max-w-80"
         />
-        <span className="text-muted-foreground text-xs">
+        <span className="text-xs text-muted-foreground">
           {t("HISTORY.RUN.PRICING.COUNT", {
             shown: filtered.length,
             total: props.entries.length,
@@ -780,7 +780,7 @@ function PricingGateView(props: { entries: PricingGate[] }) {
       </div>
 
       {filtered.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
+        <p className="text-sm text-muted-foreground">
           {t("HISTORY.RUN.EMPTY")}
         </p>
       ) : (
@@ -814,7 +814,7 @@ function PricingGateRow(props: { entry: PricingGate }) {
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       <div className="rounded-md border">
-        <CollapsibleTrigger className="hover:bg-muted/50 flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left text-sm">
+        <CollapsibleTrigger className="flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left text-sm hover:bg-muted/50">
           <ChevronRightIcon
             className={`size-4 shrink-0 transition-transform duration-200 ${
               open ? "rotate-90" : ""
@@ -828,7 +828,7 @@ function PricingGateRow(props: { entry: PricingGate }) {
             {e.vote.decision}
           </Badge>
           {cluster ? (
-            <span className="text-muted-foreground font-mono text-xs">
+            <span className="font-mono text-xs text-muted-foreground">
               ${cluster.inputUsdPerM.toFixed(2)}
               {" / "}${cluster.outputUsdPerM.toFixed(2)}
               {" /M ("}
@@ -836,7 +836,7 @@ function PricingGateRow(props: { entry: PricingGate }) {
               {")"}
             </span>
           ) : (
-            <span className="text-muted-foreground font-mono text-xs">
+            <span className="font-mono text-xs text-muted-foreground">
               {t("HISTORY.RUN.PRICING.MATCHED_OF", {
                 matched: matchedCount,
                 total: e.vote.candidates.length,
@@ -878,7 +878,7 @@ function PricingGateRow(props: { entry: PricingGate }) {
                       key={i}
                       className={
                         inCluster
-                          ? "bg-muted/30 border-b last:border-b-0"
+                          ? "border-b bg-muted/30 last:border-b-0"
                           : "border-b last:border-b-0"
                       }
                     >
@@ -959,7 +959,7 @@ function EndpointsView(props: { entries: EndpointsLog[] }) {
           placeholder={t("HISTORY.RUN.ENDPOINTS.FILTER_PLACEHOLDER")}
           className="max-w-80"
         />
-        <span className="text-muted-foreground text-xs">
+        <span className="text-xs text-muted-foreground">
           {t("HISTORY.RUN.ENDPOINTS.COUNT", {
             shown: filtered.length,
             total: props.entries.length,
@@ -968,7 +968,7 @@ function EndpointsView(props: { entries: EndpointsLog[] }) {
       </div>
 
       {filtered.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
+        <p className="text-sm text-muted-foreground">
           {t("HISTORY.RUN.EMPTY")}
         </p>
       ) : (
@@ -993,14 +993,14 @@ function EndpointsRow(props: { entry: EndpointsLog }) {
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       <div className="rounded-md border">
-        <CollapsibleTrigger className="hover:bg-muted/50 flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left text-sm">
+        <CollapsibleTrigger className="flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left text-sm hover:bg-muted/50">
           <ChevronRightIcon
             className={`size-4 shrink-0 transition-transform duration-200 ${
               open ? "rotate-90" : ""
             }`}
           />
           <span className="flex-1 font-mono text-xs">{e.id}</span>
-          <span className="text-muted-foreground font-mono text-xs">
+          <span className="font-mono text-xs text-muted-foreground">
             {e.endpoints.length}
           </span>
           {e.picked ? (
@@ -1052,7 +1052,7 @@ function EndpointsRow(props: { entry: EndpointsLog }) {
                       key={i}
                       className={
                         picked
-                          ? "bg-muted/30 border-b last:border-b-0"
+                          ? "border-b bg-muted/30 last:border-b-0"
                           : "border-b last:border-b-0"
                       }
                     >

@@ -162,7 +162,7 @@ export function ConfigFilesDropdown() {
               }}
             />
             {createError ? (
-              <p className="text-destructive text-xs">{createError}</p>
+              <p className="text-xs text-destructive">{createError}</p>
             ) : null}
           </div>
           <DialogFooter>

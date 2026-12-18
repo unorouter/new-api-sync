@@ -48,17 +48,15 @@ export async function checkOpenRouterKeys(
     const prefix = `${provider.name}/`;
     out.foreignKeys = keys
       .filter((k) => !(k.name ?? "").startsWith(prefix))
-      .map(
-        (k): OpenRouterForeignKey => ({
-          name: k.name ?? "",
-          hash: k.hash,
-          disabled: k.disabled,
-          limit: k.limit,
-          usage: k.usage,
-          usageDaily: k.usage_daily,
-          createdAt: k.created_at,
-        }),
-      )
+      .map((k): OpenRouterForeignKey => ({
+        name: k.name ?? "",
+        hash: k.hash,
+        disabled: k.disabled,
+        limit: k.limit,
+        usage: k.usage,
+        usageDaily: k.usage_daily,
+        createdAt: k.created_at,
+      }))
       .sort((a, b) => (b.usage ?? 0) - (a.usage ?? 0));
   } catch (err) {
     out.status = "error";

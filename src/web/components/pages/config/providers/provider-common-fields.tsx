@@ -82,7 +82,7 @@ export function ProviderCommonFields(props: { index: number }) {
         label={
           <>
             {t("CONFIG.PROVIDER.PER_UPSTREAM_CONCURRENCY")}
-            <span className="text-muted-foreground ml-1 text-xs font-normal">
+            <span className="ml-1 text-xs font-normal text-muted-foreground">
               ({t("CONFIG.FIELD.OPTIONAL")})
             </span>
           </>

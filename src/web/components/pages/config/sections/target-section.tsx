@@ -54,7 +54,7 @@ export function TargetSection() {
             label={
               <>
                 {t("CONFIG.TARGET.TARGET_PREFIX")}
-                <span className="text-muted-foreground ml-1 text-xs font-normal">
+                <span className="ml-1 text-xs font-normal text-muted-foreground">
                   ({t("CONFIG.FIELD.OPTIONAL")})
                 </span>
               </>

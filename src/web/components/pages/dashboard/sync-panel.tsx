@@ -97,7 +97,7 @@ export function SyncPanel() {
           {t("SYNC.TITLE")}
           <PhaseBadge phase={phase} />
           {mode ? (
-            <span className="text-muted-foreground text-xs font-normal">
+            <span className="text-xs font-normal text-muted-foreground">
               {mode}
             </span>
           ) : null}
@@ -187,12 +187,12 @@ export function SyncPanel() {
         </div>
 
         {error ? (
-          <p className="text-destructive text-sm">
+          <p className="text-sm text-destructive">
             {t("SYNC.ERROR", { error })}
           </p>
         ) : null}
 
-        <div className="bg-muted/40 border-border max-h-96 overflow-auto rounded-md border p-3 font-mono text-xs">
+        <div className="max-h-96 overflow-auto rounded-md border border-border bg-muted/40 p-3 font-mono text-xs">
           {logs.length === 0 ? (
             <p className="text-muted-foreground">
               {t(
@@ -205,7 +205,7 @@ export function SyncPanel() {
             <ul className="space-y-0.5">
               {logs.map((log) => (
                 <li key={log.id} className={levelClass(log.level)}>
-                  <span className="text-muted-foreground mr-2">
+                  <span className="mr-2 text-muted-foreground">
                     [{log.level}]
                   </span>
                   <span

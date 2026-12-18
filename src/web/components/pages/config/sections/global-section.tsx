@@ -58,7 +58,7 @@ export function GlobalSection() {
             label={
               <>
                 {t("CONFIG.GLOBAL.GLOBAL_CONCURRENCY")}
-                <span className="text-muted-foreground ml-1 text-xs font-normal">
+                <span className="ml-1 text-xs font-normal text-muted-foreground">
                   ({t("CONFIG.FIELD.OPTIONAL")})
                 </span>
               </>
@@ -75,7 +75,7 @@ export function GlobalSection() {
             label={
               <>
                 {t("CONFIG.GLOBAL.PER_UPSTREAM_CONCURRENCY")}
-                <span className="text-muted-foreground ml-1 text-xs font-normal">
+                <span className="ml-1 text-xs font-normal text-muted-foreground">
                   ({t("CONFIG.FIELD.OPTIONAL")})
                 </span>
               </>
@@ -97,13 +97,13 @@ export function GlobalSection() {
             label: t(MODEL_TYPE_LABEL[type]! as TranslationKey),
           }))}
         />
-        <p className="text-muted-foreground -mt-4 text-xs">
+        <p className="-mt-4 text-xs text-muted-foreground">
           {t("CONFIG.GLOBAL.TEST_MODEL_TYPES_HELP")}
         </p>
 
         <div className="grid gap-2">
           <Label>{t("CONFIG.GLOBAL.BLACKLIST")}</Label>
-          <p className="text-muted-foreground text-xs">
+          <p className="text-xs text-muted-foreground">
             {t("CONFIG.GLOBAL.BLACKLIST_HELP")}
           </p>
           {blacklist.fields.map((field, index) => (
@@ -137,7 +137,7 @@ export function GlobalSection() {
 
         <div className="grid gap-2">
           <Label>{t("CONFIG.GLOBAL.MODEL_MAPPING")}</Label>
-          <p className="text-muted-foreground text-xs">
+          <p className="text-xs text-muted-foreground">
             {t("CONFIG.GLOBAL.MODEL_MAPPING_HELP")}
           </p>
           <Controller
@@ -159,7 +159,7 @@ export function GlobalSection() {
         </div>
         <div className="grid gap-2">
           <Label>{t("CONFIG.GLOBAL.GROUP_MAPPING")}</Label>
-          <p className="text-muted-foreground text-xs">
+          <p className="text-xs text-muted-foreground">
             {t("CONFIG.GLOBAL.GROUP_MAPPING_HELP")}
           </p>
           <Controller
