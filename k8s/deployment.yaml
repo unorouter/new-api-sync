@@ -26,6 +26,7 @@ spec:
           labels: { app: new-api-sync }
         spec:
           restartPolicy: Never
+          automountServiceAccountToken: false
           priorityClassName: batch
           imagePullSecrets:
             - name: ghcr-pull
@@ -88,6 +89,7 @@ spec:
           labels: { app: new-api-sync }
         spec:
           restartPolicy: Never
+          automountServiceAccountToken: false
           priorityClassName: batch
           imagePullSecrets:
             - name: ghcr-pull
@@ -166,6 +168,7 @@ spec:
           labels: { app: new-api-sync-full }
         spec:
           restartPolicy: Never
+          automountServiceAccountToken: false
           priorityClassName: batch
           imagePullSecrets:
             - name: ghcr-pull
@@ -231,6 +234,7 @@ spec:
           labels: { app: new-api-sync-weekly }
         spec:
           restartPolicy: Never
+          automountServiceAccountToken: false
           priorityClassName: batch
           imagePullSecrets:
             - name: ghcr-pull
@@ -301,6 +305,7 @@ spec:
           labels: { app: new-api-sync-weekly }
         spec:
           restartPolicy: Never
+          automountServiceAccountToken: false
           priorityClassName: batch
           imagePullSecrets:
             - name: ghcr-pull
@@ -365,6 +370,7 @@ spec:
           labels: { app: new-api-sync-weekly }
         spec:
           restartPolicy: Never
+          automountServiceAccountToken: false
           priorityClassName: batch
           imagePullSecrets:
             - name: ghcr-pull
