@@ -94,6 +94,7 @@ import {
   deriveTagsFromMetadata,
   fetchAllPricingSources,
   looksTruncated,
+  knowsModel,
   resolveSourceMetadata,
 } from "@core/pricing/resolver";
 import type { PricingSource } from "@core/pricing/sources/types";
@@ -878,9 +879,7 @@ export async function runMetadataSync(
     const aliasBase = publishedBase.get(name);
     const lookupName =
       aliasBase &&
-      !Object.keys(resolveSourceMetadata(name, sources, reverseMapping)).some(
-        (k) => k !== "description",
-      )
+      !knowsModel(resolveSourceMetadata(name, sources, reverseMapping))
         ? aliasBase
         : name;
     const baseStored =

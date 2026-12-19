@@ -263,6 +263,14 @@ function resolveOneName(
   return { ...merged, releaseTs: Number.isFinite(ms) ? ms : 0 };
 }
 
+// True when a source knows the model itself. releaseTs is always emitted (0 when
+// unknown) and a description alone can come from a fuzzy sibling, so neither counts.
+export function knowsModel(resolved: ResolvedMetadata): boolean {
+  return Object.keys(resolved).some(
+    (k) => k !== "description" && k !== "releaseTs",
+  );
+}
+
 // DashScope/relay task-endpoint suffixes (kling-3.0-turbo/image-to-video,
 // viduq3-pro/text-to-video, eleven_flash_v2_5/text-to-speech). These publish with
 // the suffix intact (bare-name collision keeps the full id), but the task word

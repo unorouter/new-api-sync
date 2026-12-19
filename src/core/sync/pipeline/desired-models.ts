@@ -23,6 +23,7 @@ import {
   buildModelMetadata,
   deriveTagsFromMetadata,
   looksTruncated,
+  knowsModel,
   resolveSourceMetadata,
 } from "@core/pricing/resolver";
 import type { PricingSource } from "@core/pricing/sources/types";
@@ -140,9 +141,7 @@ export function buildDesiredModels(opts: {
       opts.pricingSources,
       opts.reverseMapping,
     );
-    return Object.keys(known).some((k) => k !== "description")
-      ? modelName
-      : base;
+    return knowsModel(known) ? modelName : base;
   };
 
   const channelModelUpstream = buildChannelModelUpstream(opts.channels);
