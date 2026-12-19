@@ -551,6 +551,7 @@
       "VENDOR_CREATED": "Created vendor \"{name}\" (id={id}, icon={icon})",
       "VENDOR_CREATE_FAILED": "Failed to create vendor \"{name}\"",
       "ICON_NONE": "none",
+      "PER_CALL_TEXT_DROPPED": "[{provider}] {model} in group {group}: text model listed per call upstream, lane dropped (text is sold by tokens only)",
       "DEAD_GROUPS_PRUNED": "Pruned {count} dead group(s) from UserUsableGroups/AutoGroups: {names}",
       "STOCK_SHARED_GROUPS": "Left group(s) {groups} alone: an admin channel on this gateway uses the same name, so the sync publishes none of its own channels there and sets no ratio for them. Rename one side to publish them.",
       "AUTH_DISABLED": "Set {channel} to status 2 (manual) for an authenticity fail on {key}, so the gateway retest cannot bring it back",

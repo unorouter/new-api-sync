@@ -4,6 +4,8 @@ import {
   GRID_VARIANT_SUFFIX,
 } from "@core/pricing/image-per-call";
 import { isFixed } from "@core/pricing/compute";
+import { consola } from "consola";
+import { t } from "@server/i18n";
 import type { ProviderRunContext, UpstreamOffer } from "@core/pricing/offers";
 import { throwIfRunAborted } from "@core/infra/abort";
 import { timingTrack } from "@core/infra/timing";
@@ -22,6 +24,29 @@ import { processNewApiProvider } from "@core/vendors/newapi/provider";
 import { processNvidiaProvider } from "@core/vendors/nvidia/provider";
 import { processOpenRouterProvider } from "@core/vendors/openrouter/provider";
 import { processOpenAICompatibleFreeProvider } from "@core/vendors/shared/openai-free-provider";
+
+// Text models are sold by tokens only. new-api bills one type per name, so a single
+// per-call listing would flip every lane of the model to per-call billing.
+function dropPerCallTextOffers(offers: UpstreamOffer[]): UpstreamOffer[] {
+  const kept: UpstreamOffer[] = [];
+  for (const offer of offers) {
+    const models = offer.models.filter((m) => {
+      if (m.modelType !== "text" || m.isFree || !isFixed(m)) return true;
+      consola.info(
+        t("CORE.SYNC.PER_CALL_TEXT_DROPPED", {
+          provider: offer.provider,
+          group: offer.group,
+          model: m.exposed,
+        }),
+      );
+      return false;
+    });
+    if (models.length === 0) continue;
+    offer.models = models;
+    kept.push(offer);
+  }
+  return kept;
+}
 
 // new-api bills ONE billing type per model NAME. The SAME media model is served per-token
 // (quota_type 0: ratio+completionRatio, HONORS size/quality params) by some relays and per-call flat
@@ -141,6 +166,7 @@ export async function runAllProviders(
 
   for (const result of settled) {
     reports.push(result.report);
+    result.offers = dropPerCallTextOffers(result.offers);
     offers.push(...result.offers);
     if (result.extraGroups) extraGroups.push(...result.extraGroups);
     for (const [k, v] of result.endpointMetadata.endpointPaths)

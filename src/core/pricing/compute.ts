@@ -303,7 +303,19 @@ export function computePricedPlan(args: ComputeArgs): PricedPlan {
   const sourced = new Set(offersByModel.keys());
 
   for (const [model, occurrences] of offersByModel) {
-    const existing = modelRatios.get(model);
+    let existing = modelRatios.get(model);
+    const textOnly = occurrences.every((o) => o.model.modelType === "text");
+    // A stored per-call sticker on a text model outranks its ratio in new-api.
+    if (
+      textOnly &&
+      existing &&
+      existing.ratio > 0 &&
+      isFixed(existing) &&
+      !occurrences.some((o) => isFixed(o.model))
+    ) {
+      existing = { ...existing, modelPrice: undefined, quotaType: undefined };
+      modelRatios.set(model, existing);
+    }
     const billing = pickBillingFields(occurrences);
     const fm = occurrences.find((o) => isFixed(o.model))?.model;
     if (fm) {
@@ -477,6 +489,7 @@ export function computePricedPlan(args: ComputeArgs): PricedPlan {
     // real ratio (source/canonical/upstream), it is genuinely per-token now, so DROP any stale
     // existing per-call sticker (e.g. a model that used to be flat-priced) instead of inheriting it.
     const haveRealRatio =
+      textOnly ||
       sourceHit !== undefined ||
       canonicalRatio !== undefined ||
       co !== undefined;
