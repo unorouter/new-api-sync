@@ -401,6 +401,12 @@ export function buildModelMetadata(opts: {
     for (const [k, v] of Object.entries(exact))
       if (v !== undefined && k !== "description") merged[k] = v;
   }
+  // Either override can carry a releaseDate; the sort key derived before them is stale then.
+  const releaseMs =
+    typeof merged.releaseDate === "string"
+      ? Date.parse(merged.releaseDate)
+      : NaN;
+  if (Number.isFinite(releaseMs)) merged.releaseTs = releaseMs;
   // After the override so a curated correction wins. Source values are kept as
   // published (gemini image models genuinely emit ["image","text"]), EXCEPT when
   // a source claims text-only for a model we classify as non-text: OpenRouter
