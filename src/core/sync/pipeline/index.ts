@@ -16,7 +16,12 @@ import {
 } from "@core/config";
 import { dataPolicyByTag, settingWithDataPolicy } from "@core/data-policy";
 import { computePricedPlan } from "@core/pricing/compute";
-import { cacheFraudJudgements, emitChannels } from "@core/pricing/emit";
+import {
+  cacheFraudJudgements,
+  emitChannels,
+  MIN_REASONING_REPLIES,
+  type ReasoningTraffic,
+} from "@core/pricing/emit";
 import {
   setCacheFraudJudgements,
   setCacheFraudPolicy,
@@ -53,6 +58,7 @@ import { buildRunwareChannels } from "@core/vendors/runware-image/provider";
 import { buildTypeSafeChannels } from "@core/vendors/typesafe/provider";
 import { buildComfyUiChannels } from "@core/vendors/comfyui/provider";
 import { realizedMarketplaceRatios } from "@core/pricing/realized-marketplace";
+import { reasoningTraffic } from "@core/testing/reasoning-traffic";
 import { t } from "@server/i18n";
 import { consola } from "consola";
 import { buildBaseline } from "./baseline";
@@ -345,10 +351,28 @@ async function buildDesiredState(
       }),
     );
 
+  let traffic = new Map<string, ReasoningTraffic>();
+  if (targetSnapshot)
+    try {
+      traffic = await reasoningTraffic(config, targetSnapshot.channels);
+      for (const [lane, seen] of traffic)
+        if (seen.replies >= MIN_REASONING_REPLIES && seen.thinking === 0)
+          consola.info(
+            t("CORE.NOTHINK.FROM_TRAFFIC", { lane, replies: seen.replies }),
+          );
+    } catch (err) {
+      consola.warn(
+        t("CORE.NOTHINK.TRAFFIC_SKIPPED", {
+          reason: err instanceof Error ? err.message : String(err),
+        }),
+      );
+    }
+
   const { mergedGroups, mergedModels, channels } = emitChannels({
     plan,
     baseline,
     noAutoBan: config.noAutoBan,
+    reasoningTraffic: traffic,
   });
   // Names are final only after emit adds the -nothink and -prefix suffixes.
   const judged = cacheFraudJudgements(plan.tiers);

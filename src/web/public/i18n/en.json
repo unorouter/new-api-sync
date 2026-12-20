@@ -720,6 +720,10 @@
       "REPRICED": "[{provider}] {group}: group ratio {from} to {to} (real cost ratio {realized} over {requests} requests)",
       "SKIPPED": "[realized-pricing] skipped this tick: {reason}"
     },
+    "NOTHINK": {
+      "FROM_TRAFFIC": "[nothink] {lane}: no reasoning on any of {replies} real replies in 24h, serves as -nothink",
+      "TRAFFIC_SKIPPED": "[nothink] real traffic not read, the probe decides alone: {reason}"
+    },
     "PROBE_IDS": {
       "PUSH_FAILED": "[probe-ids] {store}: push failed, local file kept ({error})",
       "PULL_FAILED": "[probe-ids] {store}: pull failed, using the local file ({error})",

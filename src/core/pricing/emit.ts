@@ -7,6 +7,13 @@ interface EmitArgs {
   plan: PricedPlan;
   baseline: BaselineInputs;
   noAutoBan?: string[];
+  /** Real replies per lane, keyed by `laneBaseName` of the live channel. */
+  reasoningTraffic?: ReadonlyMap<string, ReasoningTraffic>;
+}
+
+export interface ReasoningTraffic {
+  replies: number;
+  thinking: number;
 }
 
 interface EmitResult {
@@ -17,6 +24,28 @@ interface EmitResult {
 
 export const NOTHINK_SUFFIX = "-nothink";
 export const PREFIX_SUFFIX = "-prefix";
+export const MIN_REASONING_REPLIES = 30;
+
+/** The lane's name without its nothink and prefix suffixes. */
+export function laneBaseName(name: string): string {
+  let base = name;
+  if (base.endsWith(PREFIX_SUFFIX)) base = base.slice(0, -PREFIX_SUFFIX.length);
+  if (base.endsWith(NOTHINK_SUFFIX))
+    base = base.slice(0, -NOTHINK_SUFFIX.length);
+  return base;
+}
+
+// Enough real replies outweigh the probe both ways: a lane that thinks only when
+// asked for an effort never thinks for callers who do not ask.
+function servesNoThink(
+  tier: PricedTier,
+  traffic?: ReadonlyMap<string, ReasoningTraffic>,
+): boolean {
+  const seen = traffic?.get(laneBaseName(tier.channelName));
+  if (seen && seen.replies >= MIN_REASONING_REPLIES) return seen.thinking === 0;
+  if (tier.noThink) return true;
+  return !!tier.testDetails?.length && tier.testDetails.every((d) => d.noThink);
+}
 
 /** Smallest measured prefix over the lane's models, when every model has one. */
 export function lanePrefixTokens(tier: PricedTier): number | undefined {
@@ -49,8 +78,7 @@ export function emitChannels(args: EmitArgs): EmitResult {
   const liveTiers = args.plan.tiers.filter((tier) => tier.models.length > 0);
   for (const tier of liveTiers) {
     if (
-      tier.testDetails?.length &&
-      tier.testDetails.every((d) => d.noThink) &&
+      servesNoThink(tier, args.reasoningTraffic) &&
       !tier.channelName.endsWith(NOTHINK_SUFFIX)
     )
       tier.channelName += NOTHINK_SUFFIX;

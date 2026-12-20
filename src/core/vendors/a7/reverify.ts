@@ -1,5 +1,4 @@
 import { CHANNEL_TYPES } from "@core/catalog/constants/channel-types";
-import { sanitizeGroupName } from "@core/catalog/constants/patterns";
 import type { RuntimeConfig } from "@core/config";
 import { isAuthenticityBlacklisted } from "@core/testing/authenticity";
 import { testAndFilterModels } from "@core/testing/runner";
@@ -19,7 +18,12 @@ import {
   fetchListingsByModel,
   fetchMarketplaceModelNames,
 } from "./marketplace";
-import { ensureLaneTokens, laneTokenName, type MerchantLane } from "./pins";
+import {
+  channelLane,
+  ensureLaneTokens,
+  laneTokenName,
+  type MerchantLane,
+} from "./pins";
 
 // Probe budget per cron tick: the metadata cron runs every 15 minutes, about
 // 64 ticks a day, and ~300 live lanes on a 4 hour pass TTL fall due ~1800
@@ -114,15 +118,12 @@ export async function reverifyLiveLanes(
 
   const due: LiveLane[] = [];
   for (const ch of live) {
-    const exposed = ch.models.split(",")[0]!.trim().toLowerCase();
-    const market = marketByExposed.get(exposed);
-    if (!market) continue;
-    const suffix = `-${sanitizeGroupName(exposed)}`;
-    if (!ch.group.endsWith(suffix)) continue;
-    const id = /(\d+)$/.exec(ch.group.slice(0, -suffix.length))?.[1];
-    const listing = id
-      ? byModel.get(market)?.find((l) => l.channel_id === Number(id))
-      : undefined;
+    const lane = channelLane(ch);
+    const market = lane ? marketByExposed.get(lane.exposed) : undefined;
+    if (!lane || !market) continue;
+    const listing = byModel
+      .get(market)
+      ?.find((l) => l.channel_id === lane.channelId);
     if (!listing) continue;
     const key = `${provider.name}:${listing.channel_id}|${market}`;
     const failReason = getVerdict(key)?.authenticityReason ?? "";

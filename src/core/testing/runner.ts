@@ -272,6 +272,13 @@ export function setProviderNothink(cfg?: Record<string, string[]>): void {
   providerNothink = cfg ?? {};
 }
 
+export function isNothinkModel(provider: string, model: string): boolean {
+  return matchesAnyPattern(model, [
+    ...nothinkModels,
+    ...(providerNothink[provider] ?? []),
+  ]);
+}
+
 export function setReasoningRequired(
   cfg?: Record<string, string[]>,
   whitelist?: string[],
@@ -718,12 +725,8 @@ async function testModels(opts: {
         // probe (a 429) must not rename the lane back and break pins.
         const withNoThink = (detail: ModelTestDetail): ModelTestDetail => {
           const known = getVerdict(blacklistKey)?.reasoning;
-          const provider = prefix.split(/[:/]/)[0] ?? "";
           const noThink =
-            matchesAnyPattern(bareModel, [
-              ...nothinkModels,
-              ...(providerNothink[provider] ?? []),
-            ]) &&
+            isNothinkModel(prefix.split(/[:/]/)[0] ?? "", bareModel) &&
             known !== undefined &&
             !known.visible &&
             known.withEffort === false;

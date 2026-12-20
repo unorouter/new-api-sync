@@ -29,6 +29,8 @@ export interface OfferModel {
   /** 1=per-request, 3=flat custom, 4=grid. ≥1 bypasses ratio. */
   quotaType?: number;
   testDetail?: ModelTestDetail;
+  /** The probe's nothink verdict, for lanes that pass no testDetail. */
+  noThink?: boolean;
   /** Channel-scoped param_override JSON (e.g. OpenRouter provider.only host pin). */
   paramOverride?: string;
   /** Intentional same-model failover channel; exempt from capAbove1x dedup drop. */

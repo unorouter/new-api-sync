@@ -161,15 +161,12 @@ function sweepLiveLanes(
     );
   for (const ch of ctx.liveChannels ?? []) {
     if (ch.tag !== provider.name || !ch.group) continue;
-    const exposed = ch.models.split(",")[0]?.trim().toLowerCase();
-    const market = exposed ? marketByExposed.get(exposed) : undefined;
-    if (!exposed || !market) continue;
-    const suffix = `-${sanitizeGroupName(exposed)}`;
-    if (!ch.group.endsWith(suffix)) continue;
-    const id = /(\d+)$/.exec(ch.group.slice(0, -suffix.length))?.[1];
-    const listing = id
-      ? byModel.get(market)?.find((l) => l.channel_id === Number(id))
-      : undefined;
+    const lane = channelLane(ch);
+    const market = lane ? marketByExposed.get(lane.exposed) : undefined;
+    if (!lane || !market) continue;
+    const listing = byModel
+      .get(market)
+      ?.find((l) => l.channel_id === lane.channelId);
     if (!listing) {
       // Merchant gone from the listings but the lane is live (the gateway
       // re-enables lanes on its own retest); no cost to price from, so hold
@@ -179,7 +176,7 @@ function sweepLiveLanes(
         out.push({
           name: ch.group,
           ratio: minSell,
-          description: `${market} via ${provider.name} merchant #${id} (unlisted, floor)`,
+          description: `${market} via ${provider.name} merchant #${lane.channelId} (unlisted, floor)`,
           provider: provider.name,
         });
       continue;
@@ -451,8 +448,12 @@ async function walkA7Provider(
       consola.info(
         `[${name}] ${modelIdx}/${models.length} ${mc.model}: ${mc.candidates.length} candidate(s), want ${mc.wanted} (${elapsed()} in)`,
       );
-      const kept: { lane: MerchantLane; key: string; rateLimited: boolean }[] =
-        [];
+      const kept: {
+        lane: MerchantLane;
+        key: string;
+        rateLimited: boolean;
+        noThink: boolean;
+      }[] = [];
       // A channel that failed one model fails its others twice as often, so it goes last.
       const suspect = channelsWithAuthenticityFail(name);
       const candidates = [
@@ -577,6 +578,9 @@ async function walkA7Provider(
             lane: probe.lane,
             key: probe.key,
             rateLimited: verdict.rateLimitedModels.includes(probe.lane.model),
+            noThink:
+              verdict.details?.find((d) => d.model === probe.lane.model)
+                ?.noThink === true,
           });
           const exposed =
             config.modelMapping?.[probe.lane.model] ?? probe.lane.model;
@@ -608,6 +612,7 @@ async function walkA7Provider(
             k.lane,
             k.key,
             k.rateLimited,
+            k.noThink,
             k.lane.listing.input_price_micros === cheapestMicros,
             mc.canonicalListUsd,
           ),
@@ -694,6 +699,7 @@ function buildLaneOffer(
   lane: MerchantLane,
   apiKey: string,
   rateLimited: boolean,
+  noThink: boolean,
   isCheapest: boolean,
   canonicalListUsd?: number,
 ): UpstreamOffer {
@@ -708,6 +714,7 @@ function buildLaneOffer(
     upstreamRatio,
     upstreamCompletionRatio: input > 0 ? output / input : 1,
     ...(rateLimited ? { rateLimited: true } : {}),
+    ...(noThink ? { noThink: true } : {}),
     ...(isCheapest ? {} : { failoverDuplicate: true }),
   };
 

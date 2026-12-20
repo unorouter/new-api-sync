@@ -1,6 +1,7 @@
 import { fetchJson, tryFetchJson } from "@core/infra/http";
 import { resolvePerModel } from "@core/pricing";
 import { sanitizeGroupName } from "@core/catalog/constants/patterns";
+import { laneBaseName } from "@core/pricing/emit";
 import { throwIfRunAborted } from "@core/infra/abort";
 import {
   flushLaneKeys,
@@ -183,7 +184,7 @@ export async function ensureLaneTokens(
 }
 
 // Live gateway channel back to its merchant and exposed model. The group is
-// a7-<merchant slug>-<merchant id>-<sanitized model>; the model suffix is known,
+// a7-<merchant slug>-<merchant id>-<sanitized model>, then any lane suffix; the model suffix is known,
 // the merchant id is the trailing digits before it.
 export function channelLane(ch: {
   group?: string;
@@ -191,9 +192,10 @@ export function channelLane(ch: {
 }): { channelId: number; exposed: string } | undefined {
   const exposed = ch.models.split(",")[0]?.trim().toLowerCase();
   if (!exposed || !ch.group) return undefined;
+  const group = laneBaseName(ch.group);
   const suffix = `-${sanitizeGroupName(exposed)}`;
-  if (!ch.group.endsWith(suffix)) return undefined;
-  const id = /(\d+)$/.exec(ch.group.slice(0, -suffix.length))?.[1];
+  if (!group.endsWith(suffix)) return undefined;
+  const id = /(\d+)$/.exec(group.slice(0, -suffix.length))?.[1];
   return id ? { channelId: Number(id), exposed } : undefined;
 }
 
@@ -279,7 +281,9 @@ export async function retireUnpinnedLanes(
   );
   const lanes = channels.filter((c) => c.tag === provider.name && c.id);
   const doomed = lanes.filter((c) =>
-    unpinned.some((t) => laneSuffix(c.name).endsWith(`-${laneSuffix(t.name)}`)),
+    unpinned.some((t) =>
+      laneSuffix(laneBaseName(c.name)).endsWith(`-${laneSuffix(t.name)}`),
+    ),
   );
   if (doomed.length > lanes.length / 4)
     return {

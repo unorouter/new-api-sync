@@ -1,3 +1,4 @@
+import { channelLane } from "@core/vendors/a7/pins";
 import type { ApplyError, Channel, SyncDiff } from "@core/types";
 import { t } from "@server/i18n";
 import { consola } from "consola";
@@ -96,11 +97,8 @@ export function freshAuthFailKey(
 }
 
 function merchantOf(channel: Channel): string | undefined {
-  const exposed = channel.models.split(",")[0]?.trim().toLowerCase();
-  if (!exposed) return undefined;
-  const suffix = `-${sanitizeGroupName(exposed)}`;
-  if (!channel.group.endsWith(suffix)) return undefined;
-  return /(\d+)$/.exec(channel.group.slice(0, -suffix.length))?.[1];
+  const lane = channelLane(channel);
+  return lane ? String(lane.channelId) : undefined;
 }
 
 /** Keys that hold the sync's own status 2 marker for this channel. */

@@ -720,6 +720,10 @@
       "REPRICED": "[{provider}] {group}：分组倍率 {from} 调整为 {to}（{requests} 次请求的实际成本倍率 {realized}）",
       "SKIPPED": "[realized-pricing] 本轮跳过：{reason}"
     },
+    "NOTHINK": {
+      "FROM_TRAFFIC": "[nothink] {lane}：24 小时内 {replies} 次真实回复均无推理，以 -nothink 提供",
+      "TRAFFIC_SKIPPED": "[nothink] 未读取真实流量，仅由探测决定：{reason}"
+    },
     "PROBE_IDS": {
       "PUSH_FAILED": "[probe-ids] {store}：推送失败，已保留本地文件（{error}）",
       "PULL_FAILED": "[probe-ids] {store}：拉取失败，使用本地文件（{error}）",

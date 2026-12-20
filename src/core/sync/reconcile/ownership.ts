@@ -1,5 +1,5 @@
+import { channelLane } from "@core/vendors/a7/pins";
 import type { Channel } from "@core/types";
-import { sanitizeGroupName } from "@core/catalog/constants/patterns";
 
 const TOKEN_NAME_MAX_BYTES = 30;
 
@@ -43,14 +43,7 @@ export function laneChannelIds(
   if (!m) return null;
   const id = m[1];
   const ids = new Set<number>();
-  for (const c of channels) {
-    if (c.id == null || !c.group) continue;
-    const exposed = c.models.split(",")[0]?.trim().toLowerCase();
-    if (!exposed) continue;
-    const suffix = `-${sanitizeGroupName(exposed)}`;
-    if (!c.group.endsWith(suffix)) continue;
-    if (/(\d+)$/.exec(c.group.slice(0, -suffix.length))?.[1] === id)
-      ids.add(c.id);
-  }
+  for (const c of channels)
+    if (c.id != null && String(channelLane(c)?.channelId) === id) ids.add(c.id);
   return ids.size > 0 ? ids : null;
 }

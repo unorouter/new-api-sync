@@ -1020,6 +1020,7 @@ function pushBucketsAsTiers(
           ? modelMapping
           : undefined,
         testDetails: m.testDetail ? [m.testDetail] : undefined,
+        ...(m.noThink ? { noThink: true } : {}),
         paramOverride,
         ...(args?.autoTestIntervalByProvider?.get(offer.provider)
           ? {

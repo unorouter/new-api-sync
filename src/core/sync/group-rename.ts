@@ -10,7 +10,11 @@ import {
   sanitizeGroupName,
   spliceGroupLabel,
 } from "@core/catalog/constants/patterns";
-import { NOTHINK_SUFFIX, PREFIX_SUFFIX } from "@core/pricing/emit";
+import {
+  laneBaseName,
+  NOTHINK_SUFFIX,
+  PREFIX_SUFFIX,
+} from "@core/pricing/emit";
 import type { OptionStore } from "@core/sync/option-store";
 import type { Channel } from "@core/types";
 import type { NewApiClient } from "@core/vendors/newapi/client";
@@ -65,14 +69,6 @@ export function planGroupRenames(
 
 // A lane that gains or loses the nothink or prefix suffix is the same lane: renamed
 // in place so its id, stats and users' pins survive, instead of a create plus delete.
-function suffixBase(name: string): string {
-  let base = name;
-  if (base.endsWith(PREFIX_SUFFIX)) base = base.slice(0, -PREFIX_SUFFIX.length);
-  if (base.endsWith(NOTHINK_SUFFIX))
-    base = base.slice(0, -NOTHINK_SUFFIX.length);
-  return base;
-}
-
 export function planNothinkRenames(
   live: Channel[],
   desired: Channel[],
@@ -82,7 +78,7 @@ export function planNothinkRenames(
   const wanted = new Set(desired.map((ch) => ch.name));
   for (const want of desired) {
     if (liveByName.has(want.name)) continue;
-    const base = suffixBase(want.name);
+    const base = laneBaseName(want.name);
     const from = [
       base,
       base + NOTHINK_SUFFIX,

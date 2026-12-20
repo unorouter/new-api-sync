@@ -4,6 +4,7 @@ import consola from "consola";
 import type { Channel } from "@core/types";
 import type { VerdictStore } from "@core/infra/verdict-store";
 import { logsDir } from "@core/infra/paths";
+import { laneBaseName } from "@core/pricing/emit";
 import { t } from "@server/i18n";
 import { fetchLaneStats, type LaneStat } from "./lane-stats";
 import type { QuarantineLedger } from "./lane-grader";
@@ -35,9 +36,10 @@ export function laneKeyOf(
   const tag = ch.tag ?? "";
   const type = typeOf.get(tag);
   if (type === "a7") {
-    const prefix = ch.name.endsWith(`-${model}`)
-      ? ch.name.slice(0, -(model.length + 1))
-      : ch.name;
+    const name = laneBaseName(ch.name);
+    const prefix = name.endsWith(`-${model}`)
+      ? name.slice(0, -(model.length + 1))
+      : name;
     const m = /-(\d{2,6})$/.exec(prefix);
     return m ? `${tag}:${m[1]}|${model}` : null;
   }
