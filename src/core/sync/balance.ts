@@ -215,7 +215,10 @@ export async function checkBalances(
 
 const money = (value: number) => `$${value.toFixed(4)}`;
 
-export function printBalanceSummary(result: BalanceResult): void {
+export function printBalanceSummary(
+  result: BalanceResult,
+  listKeys = false,
+): void {
   const line = (entry: BalanceEntry) =>
     entry.error !== undefined
       ? t("CLI.BALANCE.ROW_ERROR", {
@@ -251,8 +254,10 @@ export function printBalanceSummary(result: BalanceResult): void {
   );
 
   if (result.keys.length === 0 && result.keyErrors.length === 0) return;
-  consola.info(t("CLI.BALANCE.KEYS_HEADER", { count: result.keys.length }));
+  if (listKeys)
+    consola.info(t("CLI.BALANCE.KEYS_HEADER", { count: result.keys.length }));
   for (const k of result.keys) {
+    if (!listKeys && !k.expiringSoon) continue;
     const params = {
       account: k.account,
       name: k.name,

@@ -192,7 +192,7 @@ program
       );
       const result = await checkBalances(config);
       if (options.json) console.log(JSON.stringify(result, null, 2));
-      else printBalanceSummary(result);
+      else printBalanceSummary(result, options.verbose === true);
     },
   );
 
