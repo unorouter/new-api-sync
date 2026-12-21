@@ -510,8 +510,8 @@ async function testModels(opts: {
         };
         const modelType = inferModelType(model, undefined, opts.modelEndpoints);
         const isText = modelType === "text";
-        // The override body rides on the functional probes only; the reasoning
-        // probe sets its own effort and the ladder asks its own questions.
+        // The override body rides on the functional probes and the authenticity
+        // ladder; the reasoning probe sets its own effort.
         const override = probeOverrideFor(prefix, model);
         const laneTimeoutMs = override.timeoutMs ?? timeoutMs;
         const withProbeBody = <
@@ -894,7 +894,9 @@ async function testModels(opts: {
                 : opts.channelType === CHANNEL_TYPES.GEMINI
                   ? ("gemini" as const)
                   : ("openai" as const),
-            ...(opts.extraBody ? { extraBody: opts.extraBody } : {}),
+            ...(opts.extraBody || override.body
+              ? { extraBody: { ...opts.extraBody, ...override.body } }
+              : {}),
             ...(opts.extraHeaders ? { extraHeaders: opts.extraHeaders } : {}),
           };
           const cachedPass = isAuthenticityPassCached(
