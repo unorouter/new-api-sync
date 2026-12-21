@@ -243,7 +243,10 @@
     "NEWAPI_OPTIONS_FETCH_FAILED": "Options API failed or returned no group options; run aborted so nothing is rewritten from an empty base",
     "INVALID_DURATION": "Invalid duration {value}: use <n>m, <n>h or <n>d",
     "RECONCILE_DB_FAILED": "Gateway database query failed: {error}",
-    "INVALID_INSTANT": "Invalid instant {value}: use YYYY-MM-DD, an ISO datetime, unix seconds or now"
+    "INVALID_INSTANT": "Invalid instant {value}: use YYYY-MM-DD, an ISO datetime, unix seconds or now",
+    "CONFIG_TYPESAFE_KEY_FROM": "providers.{index}.keyFrom of {name} names {keyFrom}, which is no openrouter provider with a managementKey",
+    "CONFIG_TYPESAFE_NO_KEY": "providers.{index} ({name}) needs an apiKey or a keyFrom",
+    "CONFIG_KEY_RENEW_WINDOW": "providers.{index}.keyRenewWithinDays of {name} must be below keyExpiryDays, or every run renews every key"
   },
   "CLI": {
     "APP_DESCRIPTION": "new-api-sync",
@@ -296,7 +299,13 @@
       "ROW": "[{type}] {name}: {amount}",
       "ROW_NONE": "[{type}] {name}: no balance endpoint",
       "ROW_ERROR": "[{type}] {name}: {error}",
-      "TOTAL": "Total: {amount} across {counted} providers ({skipped} without a balance)"
+      "TOTAL": "Total: {amount} across {counted} providers ({skipped} without a balance)",
+      "KEYS_HEADER": "OpenRouter keys ({count})",
+      "KEY_ROW": "[{account}] {name} expires {date} UTC, {days} days left",
+      "KEY_EXPIRING": "[{account}] {name} expires {date} UTC, only {days} days left",
+      "KEY_NO_EXPIRY": "[{account}] {name} never expires",
+      "KEYS_TOTAL": "{soon} of {total} keys expire inside the renewal window, the next one after it on {next}",
+      "KEYS_ERROR": "[{account}] key list failed ({error})"
     },
     "ERROR": {
       "UNKNOWN": "Error: {message}",
@@ -647,7 +656,13 @@
       "WORKING": "[{name}] {working}/{total} model(s) working (429 counts as working)",
       "PAID_NO_PRICING": "[{name}] paid model {model} has no upstream endpoint pricing; skipping",
       "PAID_NO_RELIABLE_HOST": "[{name}] paid model {model}: every host was filtered out (quantization/uptime/excluded); not published",
-      "SUMMARY": "[{name}] {total} model(s) ({free} free, {paid} paid) across {vendors} vendor channel(s)"
+      "SUMMARY": "[{name}] {total} model(s) ({free} free, {paid} paid) across {vendors} vendor channel(s)",
+      "KEYS_SUMMARY": "[{name}] keys {minted} minted, {reused} reused, {renewed} renewed",
+      "KEY_RENEWED": "[openrouter] {name} expires in {days} days, minted its successor",
+      "KEY_RENEW_FAILED": "[openrouter] {name} expires in {days} days and its successor could not be minted, keeping the old key ({error})",
+      "KEY_RETIRED": "[{provider}] deleted the replaced key {name}",
+      "KEY_RETIRE_KEPT": "[{provider}] kept the replaced key {name} because its successor is not on every channel yet, the next run retries",
+      "KEY_RETIRE_FAILED": "[{provider}] could not delete the replaced key {name} ({error}), the next run retries"
     },
     "PRICING": {
       "PRE_TEST_DROP": "[pricing] pre-test drop {model} {provider}/{group}/{vendor} charge={charge} ceiling={ceiling} (canonical via [{members}], upstream={upstream})",
@@ -779,6 +794,10 @@
     "PREFIX": {
       "REPORT_MODEL": "{model} ({wire}) zero {zero} from {from}, ceiling {ceiling}",
       "REPORT_CLUSTER": "  +{offset} tokens: {providers} providers, {lanes} lanes, {state} ({names})"
+    },
+    "TYPESAFE": {
+      "KEY_FROM_INVALID": "[{name}] keyFrom {keyFrom} is no openrouter provider with a managementKey",
+      "NO_KEY": "[{name}] no key, set apiKey or keyFrom"
     }
   }
 }

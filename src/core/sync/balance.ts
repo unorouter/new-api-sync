@@ -3,6 +3,11 @@ import { tryFetchJson } from "@core/infra/http";
 import type { RuntimeConfig } from "@core/config";
 import type { AnyProviderConfig } from "@core/validations/config";
 import { NewApiClient } from "@core/vendors/newapi/client";
+import {
+  DEFAULT_KEY_RENEW_WITHIN_DAYS,
+  daysUntilExpiry,
+  listOpenRouterKeys,
+} from "@core/vendors/openrouter/keys";
 import { t } from "@server/i18n";
 import { consola } from "consola";
 
@@ -13,11 +18,23 @@ export interface BalanceEntry {
   error?: string;
 }
 
+export interface KeyExpiryEntry {
+  /** the openrouter block whose management key lists it */
+  account: string;
+  name: string;
+  expiresAt: string | null;
+  daysLeft: number | null;
+  /** within the account's renewal window */
+  expiringSoon: boolean;
+}
+
 export interface BalanceResult {
   target: BalanceEntry;
   providers: BalanceEntry[];
   total: number;
   unavailable: number;
+  keys: KeyExpiryEntry[];
+  keyErrors: { account: string; error: string }[];
 }
 
 async function fetchOpenRouterBalance(
@@ -123,6 +140,42 @@ async function providerBalance(
   return entry;
 }
 
+// Every key an account mints expires, and an expired key 401s every channel it
+// sits on, so the balance check lists what each management key holds.
+async function checkOpenRouterKeys(
+  config: RuntimeConfig,
+): Promise<Pick<BalanceResult, "keys" | "keyErrors">> {
+  const keys: KeyExpiryEntry[] = [];
+  const keyErrors: BalanceResult["keyErrors"] = [];
+  const seen = new Set<string>();
+  const now = Date.now();
+  for (const p of config.providers) {
+    if (p.type !== "openrouter" || !p.managementKey) continue;
+    if (seen.has(p.managementKey)) continue;
+    seen.add(p.managementKey);
+    const window = p.keyRenewWithinDays ?? DEFAULT_KEY_RENEW_WITHIN_DAYS;
+    try {
+      for (const k of await listOpenRouterKeys(p.baseUrl, p.managementKey)) {
+        const daysLeft = daysUntilExpiry(k, now);
+        keys.push({
+          account: p.name,
+          name: k.name ?? "",
+          expiresAt: k.expires_at ?? null,
+          daysLeft,
+          expiringSoon: daysLeft !== null && daysLeft <= window,
+        });
+      }
+    } catch (error) {
+      keyErrors.push({
+        account: p.name,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+  keys.sort((a, b) => (a.daysLeft ?? Infinity) - (b.daysLeft ?? Infinity));
+  return { keys, keyErrors };
+}
+
 export async function checkBalances(
   config: RuntimeConfig,
 ): Promise<BalanceResult> {
@@ -151,7 +204,13 @@ export async function checkBalances(
     if (entry.balance === null) unavailable++;
     else total += entry.balance;
   }
-  return { target, providers, total, unavailable };
+  return {
+    target,
+    providers,
+    total,
+    unavailable,
+    ...(await checkOpenRouterKeys(config)),
+  };
 }
 
 const money = (value: number) => `$${value.toFixed(4)}`;
@@ -190,4 +249,31 @@ export function printBalanceSummary(result: BalanceResult): void {
       skipped: result.unavailable,
     }),
   );
+
+  if (result.keys.length === 0 && result.keyErrors.length === 0) return;
+  consola.info(t("CLI.BALANCE.KEYS_HEADER", { count: result.keys.length }));
+  for (const k of result.keys) {
+    const params = {
+      account: k.account,
+      name: k.name,
+      date: k.expiresAt?.slice(0, 16).replace("T", " ") ?? "",
+      days: k.daysLeft?.toFixed(1) ?? "",
+    };
+    if (k.daysLeft === null)
+      consola.info(t("CLI.BALANCE.KEY_NO_EXPIRY", params));
+    else if (k.expiringSoon)
+      consola.warn(t("CLI.BALANCE.KEY_EXPIRING", params));
+    else consola.info(t("CLI.BALANCE.KEY_ROW", params));
+  }
+  const soon = result.keys.filter((k) => k.expiringSoon).length;
+  const next = result.keys.find((k) => k.daysLeft !== null && !k.expiringSoon);
+  consola.info(
+    t("CLI.BALANCE.KEYS_TOTAL", {
+      soon,
+      total: result.keys.length,
+      next: next?.expiresAt?.slice(0, 10) ?? "",
+    }),
+  );
+  for (const e of result.keyErrors)
+    consola.warn(t("CLI.BALANCE.KEYS_ERROR", e));
 }

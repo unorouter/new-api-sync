@@ -124,7 +124,7 @@ const SiProviderSchema = T.Object({ type: T.Literal("si"), ...ProviderCommonProp
 // prettier-ignore
 const NvidiaProviderSchema = T.Object({ type: T.Literal("nvidia"), ...ProviderCommonProps, baseUrl: uri, imageBaseUrl: uri, apiKey: str, models: Opt(T.Array(str)), ratio: Opt(T.Number({ exclusiveMinimum: 0 })), acceptRateLimited: Opt(T.Boolean()) });
 // prettier-ignore
-const OpenRouterProviderSchema = T.Object({ type: T.Literal("openrouter"), ...ProviderCommonProps, baseUrl: uri, excludedHosts: Opt(T.Array(str)), excludedHostsByModel: Opt(T.Record(T.String(), T.Array(str))), apiKey: Opt(str), models: Opt(T.Array(str)), ratio: Opt(T.Number({ minimum: 0 })), acceptRateLimited: Opt(T.Boolean()), hostsPerModel: Opt(T.Record(T.String(), T.Integer({ minimum: 1 }))), allowQuantizations: Opt(T.Record(T.String(), T.Array(T.String()))), managementKey: Opt(str), keyDailyLimitUsd: Opt(T.Union([T.Number({ minimum: 0 }), T.Record(T.String(), T.Number({ minimum: 0 }))])), keyExpiryDays: Opt(T.Integer({ minimum: 1 })), requireKeyStore: Opt(T.Boolean()) });
+const OpenRouterProviderSchema = T.Object({ type: T.Literal("openrouter"), ...ProviderCommonProps, baseUrl: uri, excludedHosts: Opt(T.Array(str)), excludedHostsByModel: Opt(T.Record(T.String(), T.Array(str))), apiKey: Opt(str), models: Opt(T.Array(str)), ratio: Opt(T.Number({ minimum: 0 })), acceptRateLimited: Opt(T.Boolean()), hostsPerModel: Opt(T.Record(T.String(), T.Integer({ minimum: 1 }))), allowQuantizations: Opt(T.Record(T.String(), T.Array(T.String()))), managementKey: Opt(str), keyDailyLimitUsd: Opt(T.Union([T.Number({ minimum: 0 }), T.Record(T.String(), T.Number({ minimum: 0 }))])), keyExpiryDays: Opt(T.Integer({ minimum: 1 })), keyRenewWithinDays: Opt(T.Integer({ minimum: 1 })), requireKeyStore: Opt(T.Boolean()) });
 // The model list an OpenAI-compatible upstream publishes, read with no code per
 // upstream. A row is kept when the top-level include/exclude pass and any one
 // filter passes (no filters keeps every row); paths are dotted and descend into
@@ -259,7 +259,11 @@ const TypeSafeProviderSchema = T.Object({
   ...ProviderCommonProps,
   baseUrl: uri,
   decisionsPath: Opt(str),
-  apiKey: str,
+  // A fixed key, or with keyFrom the key last held before the switch (adopted once).
+  apiKey: Opt(str),
+  // An openrouter block whose managementKey mints, tracks and renews this block's key.
+  keyFrom: Opt(str),
+  keyDailyLimitUsd: Opt(T.Number({ minimum: 0 })),
   channelName: Opt(str),
   channelTag: Opt(str),
   models: T.Record(str, TypeSafeModelSchema),

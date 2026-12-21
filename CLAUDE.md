@@ -264,6 +264,24 @@ or an ip outside `targetEgressIps` seen only on unaccounted rows flip the exit c
 TypeSafe (`vendors/typesafe`) is declarative like runware. One channel of gateway type 1003, no discovery
 or probe (`NON_TESTABLE_ENDPOINT_TYPES`). Block prices are sell price per million tokens into
 `ModelRatio`/`CompletionRatio`, never a per-call price, since the gateway settles on upstream token counts.
+A block served by OpenRouter sets `keyFrom: <openrouter block>` instead of a fixed `apiKey`. That block's
+`managementKey` mints the key `<keyFrom>/<block name>` (daily cap `keyDailyLimitUsd`, guardrail on the block's
+upstream ids), it lives in the block's own key store object and renews like the model keys below. An `apiKey`
+beside `keyFrom` is adopted once when its hash is that live key. `--only <block>` still finds the `keyFrom`
+block (`RuntimeConfig.allProviders`).
+
+## OpenRouter keys
+
+`vendors/openrouter/keys.ts`. A block with `managementKey` mints one key per published model (`<block>/<model>`,
+daily cap `keyDailyLimitUsd`, a guardrail of the same name allowing only that model). OpenRouter shows a secret
+once, so it lives sealed in the key store (`verdictStore`, one object per block), and `requireKeyStore` aborts
+instead of re-minting when a live key has no stored secret. Every key expires `keyExpiryDays` (90) after creation
+and vanishes from OpenRouter's list once expired, which 401s every channel holding it. Inside
+`keyRenewWithinDays` (14) of its expiry a key gets a successor of the same name, limit and guardrail before the
+probes. The run deletes the old key only after the apply has put the successor on every channel
+(`retireReplacedKeys`), else a later run finds it as a second key of that name and retires it then. A failed mint
+keeps the old key. `bun sync balance` lists every key of each management key with its days left and warns inside
+the renewal window (`--json` field `keys`).
 
 Nothink lanes. A model in `nothinkModels` that the reasoning probe sees answer without reasoning serves as
 `<name>-nothink`. Only a cached measurement flips the name. The rename is in place (`planNothinkRenames`),

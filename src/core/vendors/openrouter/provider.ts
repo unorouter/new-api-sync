@@ -23,7 +23,6 @@ import type {
 } from "@core/pricing/offers";
 import { resolvePerModel, resolvePriceAdjustment } from "@core/pricing";
 import { tryFetchJson } from "@core/infra/http";
-import { VerdictStore } from "@core/infra/verdict-store";
 import { testAndFilterModels } from "@core/testing/runner";
 import type { ModelTestDetail } from "@core/testing/types";
 import type { ProviderReport } from "@core/types";
@@ -37,7 +36,11 @@ import {
   discoverOpenRouterFreeModels,
   type OpenRouterCatalogue,
 } from "./discovery";
-import { ensureProvisionedKeys } from "./keys";
+import {
+  DEFAULT_KEY_DAILY_LIMIT_USD,
+  openRouterKeyName,
+  provisionStoredKeys,
+} from "./keys";
 
 // new-api's per-token base: model_ratio 1 == $2/M tokens.
 const USD_PER_M_PER_RATIO = 2;
@@ -316,46 +319,30 @@ export async function processOpenRouterProvider(
         );
         let keyByModel = new Map<string, string>();
         if (providerConfig.managementKey && !ctx.dryRun) {
-          const keyStore = config.verdictStore
-            ? new VerdictStore(config.verdictStore)
-            : null;
-          if (providerConfig.requireKeyStore && !keyStore?.canHoldKeys)
-            throw new Error(
-              `openrouter: ${name} sets requireKeyStore but verdictStore.encryptionKey is missing`,
-            );
-          const existingKeyByName =
-            (await keyStore?.fetchProvisionedKeys(name)) ??
-            new Map<string, string>();
-          const provisioned = await ensureProvisionedKeys({
-            baseUrl: providerConfig.baseUrl,
-            managementKey: providerConfig.managementKey,
-            provider: name,
-            models: [...new Set(candidateExposed.values())],
-            existingKeyByName,
-            requireStore: providerConfig.requireKeyStore,
-            permaslugByModel: new Map(
-              [...candidateExposed].map(
-                ([upstream, exposed]) => [exposed, upstream] as const,
-              ),
+          const upstreamByModel = new Map(
+            [...candidateExposed].map(
+              ([upstream, exposed]) => [exposed, upstream] as const,
             ),
-            dailyLimitFor: (model) =>
-              resolvePerModel(providerConfig.keyDailyLimitUsd, model, 15),
-            expiryDays: providerConfig.keyExpiryDays ?? 90,
+          );
+          const provisioned = await provisionStoredKeys({
+            account: providerConfig,
+            managementKey: providerConfig.managementKey,
+            storeName: name,
+            verdictStore: config.verdictStore,
+            storeRequired: providerConfig.requireKeyStore ?? false,
+            requireStore: providerConfig.requireKeyStore ?? false,
+            keys: [...upstreamByModel].map(([model, upstream]) => ({
+              id: model,
+              name: openRouterKeyName(name, model),
+              allowedModels: [upstream],
+              dailyLimitUsd: resolvePerModel(
+                providerConfig.keyDailyLimitUsd,
+                model,
+                DEFAULT_KEY_DAILY_LIMIT_USD,
+              ),
+            })),
           });
-          if (provisioned.minted > 0) {
-            if (keyStore?.canHoldKeys)
-              // Merged, never replaced: a run that sees only some models (a filter, a
-              // discovery gap) wiped every other secret on 2026-09-29.
-              await keyStore.putProvisionedKeys(
-                name,
-                new Map([...existingKeyByName, ...provisioned.keyByName]),
-              );
-            else
-              consola.warn(
-                `[${name}] ${provisioned.minted} key(s) minted with nowhere to store the secret; the next run will mint again`,
-              );
-          }
-          keyByModel = provisioned.keyByModel;
+          keyByModel = provisioned.keyById;
         }
         const probeKeyFor = (upstream: string): string | undefined =>
           keyByModel.get(candidateExposed.get(upstream) ?? "");

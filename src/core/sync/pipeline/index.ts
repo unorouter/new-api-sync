@@ -445,7 +445,11 @@ async function buildDesiredState(
 
   for (const provider of config.providers) {
     if (provider.type !== "typesafe") continue;
-    const result = buildTypeSafeChannels(provider);
+    const result = await buildTypeSafeChannels(
+      provider,
+      config,
+      opts?.dryRun ?? false,
+    );
     providerReports.push(result.report);
     if (!result.report.success) {
       consola.warn(

@@ -243,7 +243,10 @@
     "NEWAPI_OPTIONS_FETCH_FAILED": "选项接口失败或未返回分组选项；已中止运行，避免从空基础重写",
     "INVALID_DURATION": "时长 {value} 无效：请使用 <n>m、<n>h 或 <n>d",
     "RECONCILE_DB_FAILED": "网关数据库查询失败：{error}",
-    "INVALID_INSTANT": "时间点 {value} 无效：请使用 YYYY-MM-DD、ISO 日期时间、unix 秒或 now"
+    "INVALID_INSTANT": "时间点 {value} 无效：请使用 YYYY-MM-DD、ISO 日期时间、unix 秒或 now",
+    "CONFIG_TYPESAFE_KEY_FROM": "providers.{index}.keyFrom（{name}）指向 {keyFrom}，它不是带有 managementKey 的 openrouter 提供方",
+    "CONFIG_TYPESAFE_NO_KEY": "providers.{index}（{name}）需要 apiKey 或 keyFrom",
+    "CONFIG_KEY_RENEW_WINDOW": "providers.{index}.keyRenewWithinDays（{name}）必须小于 keyExpiryDays，否则每次运行都会续期所有密钥"
   },
   "CLI": {
     "APP_DESCRIPTION": "new-api-sync",
@@ -296,7 +299,13 @@
       "ROW": "[{type}] {name}：{amount}",
       "ROW_NONE": "[{type}] {name}：无余额接口",
       "ROW_ERROR": "[{type}] {name}：{error}",
-      "TOTAL": "合计：{amount}，共 {counted} 个供应商（{skipped} 个无余额）"
+      "TOTAL": "合计：{amount}，共 {counted} 个供应商（{skipped} 个无余额）",
+      "KEYS_HEADER": "OpenRouter 密钥（{count} 个）",
+      "KEY_ROW": "[{account}] {name} 于 {date} UTC 过期，剩余 {days} 天",
+      "KEY_EXPIRING": "[{account}] {name} 于 {date} UTC 过期，仅剩 {days} 天",
+      "KEY_NO_EXPIRY": "[{account}] {name} 永不过期",
+      "KEYS_TOTAL": "{total} 个密钥中有 {soon} 个在续期窗口内过期，窗口外最早的于 {next} 过期",
+      "KEYS_ERROR": "[{account}] 密钥列表读取失败（{error}）"
     },
     "ERROR": {
       "UNKNOWN": "错误：{message}",
@@ -647,7 +656,13 @@
       "WORKING": "[{name}] {working}/{total} 个模型可用（429 视为可用）",
       "PAID_NO_PRICING": "[{name}] 付费模型 {model} 无上游端点定价，已跳过",
       "PAID_NO_RELIABLE_HOST": "[{name}] 付费模型 {model}：所有上游主机均被过滤（量化精度／可用率／已排除），不予发布",
-      "SUMMARY": "[{name}] {total} 个模型（免费 {free} 个，付费 {paid} 个），跨 {vendors} 个供应商渠道"
+      "SUMMARY": "[{name}] {total} 个模型（免费 {free} 个，付费 {paid} 个），跨 {vendors} 个供应商渠道",
+      "KEYS_SUMMARY": "[{name}] 密钥：新建 {minted} 个，复用 {reused} 个，续期 {renewed} 个",
+      "KEY_RENEWED": "[openrouter] {name} 将在 {days} 天后过期，已创建替代密钥",
+      "KEY_RENEW_FAILED": "[openrouter] {name} 将在 {days} 天后过期，替代密钥创建失败，继续使用旧密钥（{error}）",
+      "KEY_RETIRED": "[{provider}] 已删除被替换的密钥 {name}",
+      "KEY_RETIRE_KEPT": "[{provider}] 保留被替换的密钥 {name}，因为替代密钥尚未写入所有渠道，下次运行重试",
+      "KEY_RETIRE_FAILED": "[{provider}] 无法删除被替换的密钥 {name}（{error}），下次运行重试"
     },
     "PRICING": {
       "PRE_TEST_DROP": "[pricing] 预测试丢弃 {model} {provider}/{group}/{vendor}，charge={charge} ceiling={ceiling}（基准来自 [{members}]，upstream={upstream}）",
@@ -779,6 +794,10 @@
     "PREFIX": {
       "REPORT_MODEL": "{model}（{wire}）零点 {zero}，来源 {from}，上限 {ceiling}",
       "REPORT_CLUSTER": "  +{offset} 个令牌：{providers} 个供应商，{lanes} 条通道，{state}（{names}）"
+    },
+    "TYPESAFE": {
+      "KEY_FROM_INVALID": "[{name}] keyFrom {keyFrom} 不是带有 managementKey 的 openrouter 提供方",
+      "NO_KEY": "[{name}] 没有密钥，请设置 apiKey 或 keyFrom"
     }
   }
 }

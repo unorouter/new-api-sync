@@ -2,6 +2,10 @@ import { withDataPolicyDefaults } from "@core/data-policy";
 import type { ChannelParamOverrideRule } from "@core/pricing/param-override";
 import { MODEL_TYPES, type ModelType } from "@core/types";
 import {
+  DEFAULT_KEY_EXPIRY_DAYS,
+  DEFAULT_KEY_RENEW_WITHIN_DAYS,
+} from "@core/vendors/openrouter/keys";
+import {
   ConfigSchema,
   GlobalConfigSchema,
   type AnyProviderConfig,
@@ -125,6 +129,8 @@ export interface RuntimeConfig extends Omit<ConfigSchemaType, StripKeys> {
   groupMapping: Record<string, string>;
   channelParamOverride: ChannelParamOverrideRule[];
   onlyProviders?: Set<string>;
+  /** every configured provider, also those --only left out (key sources) */
+  allProviders?: AnyProviderConfig[];
   modelFilter?: string[];
   modelTypeFilter?: ModelType[];
   isTestMode?: boolean;
@@ -140,6 +146,30 @@ export function customValidateConfig(config: ConfigSchemaType): string[] {
         t("ERROR.CONFIG_DUPLICATE_PROVIDER", { index: i, name: p.name }),
       );
     seen.add(p.name);
+
+    if (p.type === "typesafe") {
+      const source = config.providers.find((s) => s.name === p.keyFrom);
+      if (p.keyFrom && !(source?.type === "openrouter" && source.managementKey))
+        errors.push(
+          t("ERROR.CONFIG_TYPESAFE_KEY_FROM", {
+            index: i,
+            name: p.name,
+            keyFrom: p.keyFrom,
+          }),
+        );
+      if (!p.keyFrom && !p.apiKey)
+        errors.push(
+          t("ERROR.CONFIG_TYPESAFE_NO_KEY", { index: i, name: p.name }),
+        );
+    }
+    if (
+      p.type === "openrouter" &&
+      (p.keyRenewWithinDays ?? DEFAULT_KEY_RENEW_WITHIN_DAYS) >=
+        (p.keyExpiryDays ?? DEFAULT_KEY_EXPIRY_DAYS)
+    )
+      errors.push(
+        t("ERROR.CONFIG_KEY_RENEW_WINDOW", { index: i, name: p.name }),
+      );
 
     const adj = "priceAdjustment" in p ? p.priceAdjustment : undefined;
     if (adj && typeof adj === "object") {
@@ -296,6 +326,7 @@ export function applyOnlyProviders(
   return {
     ...config,
     providers: config.providers.filter((p) => onlySet.has(p.name)),
+    allProviders: config.allProviders ?? config.providers,
     onlyProviders: onlySet,
   };
 }

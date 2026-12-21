@@ -14,6 +14,10 @@ import { writeJsonAtomic } from "@core/infra/fs";
 import { flushProbeCosts } from "@core/testing/probe-cost";
 import { flushProbeIds } from "@core/testing/probe-ids";
 import { flushAllLaneKeys, loadLaneKeys } from "@core/infra/lane-keys";
+import {
+  resetKeyRetirements,
+  retireReplacedKeys,
+} from "@core/vendors/openrouter/keys";
 import { logsDir } from "@core/infra/paths";
 import { applySyncDiff, projectChannels } from "@core/sync/apply";
 import { buildSyncDiff } from "@core/sync/diff";
@@ -156,6 +160,7 @@ export async function runSync(
   const dryRun = opts?.dryRun ?? false;
   const target = new NewApiClient(config.target, "target");
   resetTestState();
+  resetKeyRetirements();
   const store = config.verdictStore
     ? new VerdictStore(config.verdictStore)
     : null;
@@ -297,6 +302,13 @@ export async function runSync(
     // prompt. Reconcile it onto ALL current channels so a prompt/scope edit
     // propagates without recreating them (mirrors the metadata-sync reconcile).
     const liveChannels = await target.listChannels();
+    await retireReplacedKeys(
+      desired.channels,
+      liveChannels,
+      new Set(
+        apply.errors.filter((e) => e.phase === "channels").map((e) => e.key),
+      ),
+    );
     // On stock new-api the admin's own channels keep their prompts and policies.
     const reconciled = (await target.ctx.caps()).syncRoutes
       ? liveChannels
