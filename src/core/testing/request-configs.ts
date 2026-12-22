@@ -1,7 +1,4 @@
 import { CHANNEL_TYPES } from "@core/catalog/constants/channel-types";
-import { configDir } from "@core/config";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import type {
   AnthropicResponse,
   ErrorEnvelope,
@@ -423,16 +420,31 @@ export const getEmbeddingTestConfig = (opts: ModelRequestOpts): RequestConfig =>
 const isSttModel = (model: string) =>
   /whisper|transcrib|asr|speech-to-text|stt|nova-|\bflux\b/i.test(model);
 
-let cachedProbeWav: ArrayBuffer | null = null;
+// One second of 16 kHz mono PCM, a 440 Hz tone for the first quarter, then silence.
 function probeWavBytes(): ArrayBuffer {
-  if (!cachedProbeWav) {
-    const buf = readFileSync(join(configDir(), "audio", "probe.wav"));
-    cachedProbeWav = buf.buffer.slice(
-      buf.byteOffset,
-      buf.byteOffset + buf.byteLength,
-    ) as ArrayBuffer;
-  }
-  return cachedProbeWav;
+  const rate = 16_000;
+  const wav = new DataView(new ArrayBuffer(44 + rate * 2));
+  const text = (at: number, value: string) =>
+    [...value].forEach((c, i) => wav.setUint8(at + i, c.charCodeAt(0)));
+  text(0, "RIFF");
+  wav.setUint32(4, 36 + rate * 2, true);
+  text(8, "WAVEfmt ");
+  wav.setUint32(16, 16, true);
+  wav.setUint16(20, 1, true);
+  wav.setUint16(22, 1, true);
+  wav.setUint32(24, rate, true);
+  wav.setUint32(28, rate * 2, true);
+  wav.setUint16(32, 2, true);
+  wav.setUint16(34, 16, true);
+  text(36, "data");
+  wav.setUint32(40, rate * 2, true);
+  for (let i = 0; i < rate / 4; i++)
+    wav.setInt16(
+      44 + i * 2,
+      Math.trunc(3000 * Math.sin((2 * Math.PI * 440 * i) / rate)),
+      true,
+    );
+  return wav.buffer;
 }
 function probeWavForm(model: string): FormData {
   const form = new FormData();
