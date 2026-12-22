@@ -5,7 +5,7 @@ const MAX_ABOVE_1X = 1.05;
 
 // Subscriptions buy quota at a discount, so a paid lane sold near its cost loses
 // money on every subscriber who uses it.
-export const MIN_MARGIN = 2;
+export const MIN_MARGIN = 2.05;
 
 export interface LaneMargin {
   /** Real USD paid for one upstream-labelled USD (yuan relays ~0.137, USD 1). */

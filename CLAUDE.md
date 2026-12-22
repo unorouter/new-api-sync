@@ -79,7 +79,7 @@ Never a full `sync run` for one model. `DELETE FROM channels WHERE id IN (...)` 
 - `applyPriceAdjustment(cost, adj, ceiling)` (`pricing/index.ts`) is the only markup. No path-local `(1 + adj)`.
 - Margin floor (`enforceMargin`, `marginFloor`). A paid lane of a provider with `costFactor` (real USD
   per upstream-labelled USD) sells at `max(price, cost * costFactor * minMargin)`, `minMargin` default
-  `MIN_MARGIN` 2. Above list the lane is dropped (`below-min-margin`) unless `marginAboveList`. An
+  `MIN_MARGIN` 2.05. Above list the lane is dropped (`below-min-margin`) unless `marginAboveList`. An
   unknown cost drops the lane. Without `costFactor` a provider is unfloored until global
   `requireCostFactor` is on. `marginExempt` providers (a7, ih, si) use `profitMultiple`.
 - A relay that lists cache discounts but none for a model bills its cached input in full (`cacheBilledInFull`).
