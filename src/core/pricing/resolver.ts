@@ -271,6 +271,14 @@ export function knowsModel(resolved: ResolvedMetadata): boolean {
   );
 }
 
+/** The description config.yml sets for a model; beats every source, however long theirs is. */
+export function configuredDescription(modelName: string): string | undefined {
+  return (
+    metadataOverrides[modelName]?.description ??
+    metadataOverrides[toBareName(modelName)]?.description
+  );
+}
+
 // DashScope/relay task-endpoint suffixes (kling-3.0-turbo/image-to-video,
 // viduq3-pro/text-to-video, eleven_flash_v2_5/text-to-speech). These publish with
 // the suffix intact (bare-name collision keeps the full id), but the task word

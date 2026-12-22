@@ -95,6 +95,7 @@ import {
   fetchAllPricingSources,
   looksTruncated,
   knowsModel,
+  configuredDescription,
   resolveSourceMetadata,
 } from "@core/pricing/resolver";
 import type { PricingSource } from "@core/pricing/sources/types";
@@ -931,7 +932,9 @@ export async function runMetadataSync(
       sources,
       reverseMapping,
     ).description;
-    const description = pickBetterDescription(orDescription, sourceDescription);
+    const description =
+      configuredDescription(name) ??
+      pickBetterDescription(orDescription, sourceDescription);
 
     if (!existing) {
       const created = await target.createModel({

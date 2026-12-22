@@ -21,6 +21,7 @@ import { inferVendorFromModelName } from "@core/catalog/constants/vendor-matcher
 import { type BasellmEntry, buildMetadataMap } from "@core/catalog/metadata";
 import {
   buildModelMetadata,
+  configuredDescription,
   deriveTagsFromMetadata,
   looksTruncated,
   knowsModel,
@@ -257,7 +258,9 @@ export function buildDesiredModels(opts: {
       opts.pricingSources,
       opts.reverseMapping,
     ).description;
-    const chosen = pickBetterDescription(meta?.description, sourceDescription);
+    const chosen =
+      configuredDescription(modelName) ??
+      pickBetterDescription(meta?.description, sourceDescription);
     if (chosen) spec.description = chosen;
   }
 
