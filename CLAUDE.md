@@ -82,6 +82,10 @@ Never a full `sync run` for one model. `DELETE FROM channels WHERE id IN (...)` 
   `MIN_MARGIN` 2. Above list the lane is dropped (`below-min-margin`) unless `marginAboveList`. An
   unknown cost drops the lane. Without `costFactor` a provider is unfloored until global
   `requireCostFactor` is on. `marginExempt` providers (a7, ih, si) use `profitMultiple`.
+- A relay that lists cache discounts but none for a model bills its cached input in full (`cacheBilledInFull`).
+  The lane is priced so cached input clears cost, or dropped when that is above list.
+- Upstream keys match by name and group, since long group names cut to one key name. OpenRouter lanes pin the
+  endpoint tag they are priced from, a provider name alone runs on the dearer standard tier.
 - Fixed-price models use `cost = groupRatio * (relayModelPrice / sticker)` per lane. A flat base sold
   image models below cost. Relay prices are yuan labelled USD.
 - `ConcurrencyGate.run` takes the per-upstream limit outside the global one. `throwIfRunAborted()`

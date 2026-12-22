@@ -785,6 +785,7 @@ export async function processNewApiProvider(
                 cacheRatio: tieredEff?.cacheRatio ?? m?.cacheRatio,
                 createCacheRatio:
                   tieredEff?.createCacheRatio ?? m?.createCacheRatio,
+                cacheBilledInFull: m?.cacheBilledInFull,
                 modelPrice: m?.modelPrice,
                 quotaType: m?.quotaType,
                 endpoints: m?.supportedEndpoints,

@@ -125,8 +125,7 @@ async function applyConditionalPricing(
 // square it. Cheapest group, to match how the flat model_ratio is read.
 function groupPriceRatio(
   groupPrice:
-    | Record<string, { price?: number; group_ratio?: number }>
-    | undefined,
+    Record<string, { price?: number; group_ratio?: number }> | undefined,
 ): number | undefined {
   if (!groupPrice) return undefined;
   const prices = Object.values(groupPrice)
@@ -183,8 +182,15 @@ function parsePricingV1(
       channelType: inferChannelType(Array.from(groupEndpoints.get(name) ?? [])),
     }));
 
+  const listsCacheRatios = data.data.some((m) => m.cache_ratio != null);
   const models: ModelInfo[] = data.data.map((m) => ({
     name: m.model_name,
+    cacheBilledInFull:
+      (listsCacheRatios &&
+        m.quota_type === 0 &&
+        !m.billing_expr &&
+        m.cache_ratio == null) ||
+      undefined,
     ratio: publishedRatio(m.model_ratio, m.completion_ratio, m.group_price),
     completionRatio: m.completion_ratio,
     cacheRatio:

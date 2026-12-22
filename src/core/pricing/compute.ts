@@ -704,6 +704,24 @@ function processStandardOffer(
           override !== undefined,
           args,
         );
+        const costFactor = args.marginByProvider?.get(
+          offer.provider,
+        )?.costFactor;
+        if (
+          m.cacheBilledInFull &&
+          costFactor !== undefined &&
+          written.cacheRatio &&
+          "ratio" in verdict
+        ) {
+          const cacheFloor = (cost * costFactor) / written.cacheRatio;
+          verdict =
+            cacheFloor <= ceiling
+              ? { ratio: Math.max(verdict.ratio, cacheFloor) }
+              : {
+                  drop: "below-min-margin",
+                  detail: `cached input billed in full, floor=${cacheFloor.toFixed(4)} ceiling=${ceiling.toFixed(4)}`,
+                };
+        }
       } else {
         // Per-request (fixed price): cost tracks this channel's own per-call price
         // vs the stored sticker (cheapest relay wins the sticker), so a pricier

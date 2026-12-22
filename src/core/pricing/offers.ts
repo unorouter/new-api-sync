@@ -24,6 +24,8 @@ export interface OfferModel {
   upstreamCompletionRatio?: number;
   cacheRatio?: number;
   createCacheRatio?: number;
+  /** The upstream bills cached input at the full input price. */
+  cacheBilledInFull?: boolean;
   /** With quotaType ≥ 1: per-call price, ratio path skipped. */
   modelPrice?: number;
   /** 1=per-request, 3=flat custom, 4=grid. ≥1 bypasses ratio. */

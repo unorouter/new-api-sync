@@ -13,6 +13,8 @@ export interface ModelInfo {
   completionRatio: number;
   cacheRatio?: number;
   createCacheRatio?: number;
+  /** The relay lists cache discounts, but none for this model: cached input bills in full. */
+  cacheBilledInFull?: boolean;
   groups: string[];
   vendorId?: number;
   supportedEndpoints?: string[];
