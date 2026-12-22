@@ -90,13 +90,15 @@ export function buildOptionMaps(
   survivingGroups?: SurvivingGroups,
 ): Omit<ManagedOptionMaps, "responsesApiModels" | "defaultUseAutoGroup"> {
   const r4 = (n: number) => Math.round(n * 10000) / 10000;
+  // The gateway sells a zero price as a free model, so a paid one never rounds to 0.
+  const paid4 = (n: number) => (n > 0 ? Math.max(r4(n), 0.0001) : r4(n));
   const groupRatio: Record<string, number> = {};
   const userUsableGroups: Record<string, string> = {
     auto: t("CORE.GROUPS.AUTO_LABEL"),
   };
 
   for (const group of mergedGroups) {
-    groupRatio[group.name] = r4(group.ratio);
+    groupRatio[group.name] = paid4(group.ratio);
     userUsableGroups[group.name] = group.description;
   }
 
@@ -135,9 +137,9 @@ export function buildOptionMaps(
     const mappedName = modelMapping?.[name] ?? name;
     const isTiered = Boolean(ratios.billingExpr);
     if (isFixed(ratios)) {
-      modelPrice[mappedName] = r4(ratios.modelPrice ?? 0);
+      modelPrice[mappedName] = paid4(ratios.modelPrice ?? 0);
     } else if (!isTiered) {
-      modelRatio[mappedName] = r4(ratios.ratio);
+      modelRatio[mappedName] = paid4(ratios.ratio);
       completionRatio[mappedName] = r4(ratios.completionRatio);
     }
     if (ratios.imageRatio !== undefined && ratios.imageRatio > 0)
@@ -182,7 +184,7 @@ export function buildOptionMaps(
         return Number.isFinite(p) && p > 0 && p < min ? p : min;
       }, Infinity);
       if (Number.isFinite(minPricing)) {
-        modelPrice[mappedName] = r4(minPricing);
+        modelPrice[mappedName] = paid4(minPricing);
         delete modelRatio[mappedName];
         delete completionRatio[mappedName];
       }
@@ -193,7 +195,7 @@ export function buildOptionMaps(
       return Number.isFinite(p) && p > max ? p : max;
     }, 0);
     if (maxPricing > 0) {
-      modelPrice[mappedName] = r4(maxPricing);
+      modelPrice[mappedName] = paid4(maxPricing);
       delete modelRatio[mappedName];
       delete completionRatio[mappedName];
     }

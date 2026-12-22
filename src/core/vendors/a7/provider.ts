@@ -1,5 +1,5 @@
 import { CHANNEL_TYPES } from "@core/catalog/constants/channel-types";
-import { resolvePerModel } from "@core/pricing";
+import { MIN_MARGIN, resolvePerModel } from "@core/pricing";
 import { inferModelType } from "@core/catalog/constants/inference";
 import { sanitizeGroupName } from "@core/catalog/constants/patterns";
 import type { RuntimeConfig } from "@core/config";
@@ -205,9 +205,14 @@ function sweepLiveLanes(
       market,
       DEFAULT_MAX_SELL_FRACTION,
     );
+    const outputFloor =
+      listUsd > 0
+        ? (usdPerMillion(listing.output_price_micros) * MIN_MARGIN) / listUsd
+        : 0;
+    const floor = Math.max(minSell, outputFloor);
     const ratio = Math.min(
-      Math.max((multiple * laneInputRatio) / cluster.modelRatio, minSell),
-      Math.max(maxSell, minSell),
+      Math.max((multiple * laneInputRatio) / cluster.modelRatio, floor),
+      Math.max(maxSell, floor),
     );
     out.push({
       name: ch.group,

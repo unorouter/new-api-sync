@@ -54,6 +54,18 @@ function inferModelTypeFromName(name: string): ModelType {
   return "text";
 }
 
+const MEDIA_TYPES = new Set<ModelType>(["image", "video", "audio"]);
+
+// A relay writes its own endpoint list: one that adds "image-generation" to a chat
+// model would switch the whole model to per-call billing and skip its probes.
+function chatModelLabelledMedia(name: string, eps: string[]): boolean {
+  return (
+    eps.some((ep) => TEXT_ENDPOINT_TYPES.has(ep)) &&
+    eps.some((ep) => MEDIA_TYPES.has(ENDPOINT_TO_MODEL_TYPE[ep] ?? "text")) &&
+    inferModelTypeFromName(name) === "text"
+  );
+}
+
 export function inferModelType(
   name: string,
   endpoints?: string[],
@@ -61,6 +73,7 @@ export function inferModelType(
 ): ModelType {
   const eps = endpoints ?? modelEndpoints?.get(name);
   if (eps) {
+    if (chatModelLabelledMedia(name, eps)) return "text";
     for (const ep of eps) {
       const exact = ENDPOINT_TO_MODEL_TYPE[ep];
       if (exact) return exact;
@@ -83,6 +96,7 @@ export function isTestableModel(
   if (isModerationModel(name)) return false;
   const eps = endpoints ?? modelEndpoints?.get(name);
   if (eps && eps.length > 0) {
+    if (chatModelLabelledMedia(name, eps)) return true;
     if (eps.some((ep) => NON_TESTABLE_ENDPOINT_TYPES.has(ep))) return false;
     if (eps.some((ep) => TEXT_ENDPOINT_TYPES.has(ep))) {
       return inferModelTypeFromName(name) === "text";

@@ -3,7 +3,9 @@ import {
   FLAT_VARIANT_SUFFIX,
   GRID_VARIANT_SUFFIX,
 } from "@core/pricing/image-per-call";
+import { inferModelType } from "@core/catalog/constants/inference";
 import { isFixed } from "@core/pricing/compute";
+import { resolveMedianPricing } from "@core/pricing/resolver";
 import { consola } from "consola";
 import { t } from "@server/i18n";
 import type { ProviderRunContext, UpstreamOffer } from "@core/pricing/offers";
@@ -26,12 +28,22 @@ import { processOpenRouterProvider } from "@core/vendors/openrouter/provider";
 import { processOpenAICompatibleFreeProvider } from "@core/vendors/shared/openai-free-provider";
 
 // Text models are sold by tokens only. new-api bills one type per name, so a single
-// per-call listing would flip every lane of the model to per-call billing.
-function dropPerCallTextOffers(offers: UpstreamOffer[]): UpstreamOffer[] {
+// per-call listing would flip every lane of the model to per-call billing. The type can
+// come from the relay's own endpoint label, so a name that reads as text and has a token
+// list price is a text model whatever the relay calls it.
+function dropPerCallTextOffers(
+  offers: UpstreamOffer[],
+  ctx: ProviderRunContext,
+): UpstreamOffer[] {
+  const soldByTokens = (m: UpstreamOffer["models"][number]) =>
+    m.modelType === "text" ||
+    (inferModelType(m.exposed) === "text" &&
+      (resolveMedianPricing(m.exposed, ctx.pricingSources, ctx.reverseMapping)
+        ?.modelRatio ?? 0) > 0);
   const kept: UpstreamOffer[] = [];
   for (const offer of offers) {
     const models = offer.models.filter((m) => {
-      if (m.modelType !== "text" || m.isFree || !isFixed(m)) return true;
+      if (m.isFree || !isFixed(m) || !soldByTokens(m)) return true;
       consola.info(
         t("CORE.SYNC.PER_CALL_TEXT_DROPPED", {
           provider: offer.provider,
@@ -166,7 +178,7 @@ export async function runAllProviders(
 
   for (const result of settled) {
     reports.push(result.report);
-    result.offers = dropPerCallTextOffers(result.offers);
+    result.offers = dropPerCallTextOffers(result.offers, ctx);
     offers.push(...result.offers);
     if (result.extraGroups) extraGroups.push(...result.extraGroups);
     for (const [k, v] of result.endpointMetadata.endpointPaths)

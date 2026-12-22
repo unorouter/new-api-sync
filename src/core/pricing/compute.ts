@@ -16,6 +16,7 @@ import {
   applyPriceAdjustment,
   type LaneMargin,
   marginFloor,
+  MIN_MARGIN,
   resolvePriceAdjustment,
   resolvePriceAdjustmentDetailed,
   type ResolvedAdjustment,
@@ -704,6 +705,24 @@ function processStandardOffer(
           override !== undefined,
           args,
         );
+        // A margin exempt lane is priced on its input side, so a merchant listing input
+        // near zero and output near list would sell us its output for nothing.
+        if (
+          "ratio" in verdict &&
+          args.marginExemptProviders?.has(offer.provider) &&
+          !args.costlierSideKinds?.has(offer.providerKind) &&
+          m.upstreamRatio !== undefined &&
+          m.upstreamCompletionRatio !== undefined &&
+          written.ratio > 0 &&
+          written.completionRatio > 0
+        ) {
+          const outputCost =
+            (m.upstreamRatio * m.upstreamCompletionRatio) /
+            (written.ratio * written.completionRatio);
+          verdict = {
+            ratio: Math.max(verdict.ratio, outputCost * MIN_MARGIN),
+          };
+        }
         const costFactor = args.marginByProvider?.get(
           offer.provider,
         )?.costFactor;
