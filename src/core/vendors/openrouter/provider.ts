@@ -619,8 +619,10 @@ export async function processOpenRouterProvider(
                   host.cacheRead != null && host.prompt > 0
                     ? host.cacheRead / host.prompt
                     : undefined,
+                // The tag, not the provider name: a name alone runs on the standard
+                // tier, at twice the flex price this lane was priced from.
                 paramOverride: JSON.stringify({
-                  provider: { only: [host.provider], allow_fallbacks: false },
+                  provider: { only: [host.tag], allow_fallbacks: false },
                   ...unsupportedParamOps(
                     host.supportedParameters,
                     !catalogue.textOnlyIds.has(r.upstream),
