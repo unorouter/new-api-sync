@@ -32,6 +32,8 @@ export interface Listing {
   recent_success_rate: number;
   sample_count: number;
   official_price?: { output_price_micros?: number };
+  /** listingMode alias: the model id that routes to this one listing (`glm-5.3@s254c934`). */
+  alias?: string;
 }
 
 interface SearchResponse {
@@ -110,7 +112,14 @@ export async function fetchMarketplaceModelNames(
   });
   if (!body?.success || !Array.isArray(body.data)) return null;
   const names = new Set<string>();
-  for (const row of body.data) if (row.model_name) names.add(row.model_name);
+  // An alias market lists every seller as its own id `<model>@s<supplier>c<channel>`; the walk wants the base names.
+  for (const row of body.data)
+    if (row.model_name)
+      names.add(
+        provider.listingMode === "alias"
+          ? row.model_name.split("@")[0]!
+          : row.model_name,
+      );
   return [...names];
 }
 
@@ -134,11 +143,95 @@ export function resolveMarketplaceModels(
   });
 }
 
+interface AliasListing {
+  id: number;
+  base_model: string;
+  alias: string;
+  charge_type: string;
+  status: string;
+  supplier_id: number;
+  channel_no?: string;
+  description?: string;
+  input_price_usd: number;
+  output_price_usd: number;
+  cache_read_price_usd?: number;
+  authentic?: boolean;
+  channel_alive?: boolean;
+  success_rate?: number;
+  sample_count?: number;
+}
+
+interface AliasListingsResponse {
+  success?: boolean;
+  data?: { items?: AliasListing[]; total_pages?: number };
+}
+
+const ALIAS_CHANNEL = /@s\d+c(\d+)$/;
+
+// A newer fork of the same marketplace has no channel search and no
+// pins: `/api/marketplace/listings` lists sellers per model (prices in USD per
+// 1M, `keyword` matches fuzzily) and each seller is called by its alias id.
+async function fetchAliasListings(
+  provider: A7ProviderConfig,
+  model: string,
+): Promise<Listing[] | null> {
+  const base = provider.baseUrl.replace(/\/$/, "");
+  const rows: AliasListing[] = [];
+  for (let page = 1, pages = 1; page <= pages; page++) {
+    const body = await tryFetchJson<AliasListingsResponse>(
+      `${base}/api/marketplace/listings?keyword=${encodeURIComponent(model)}&sort=price_asc&page_size=100&page=${page}`,
+      {
+        headers: marketplaceHeaders(provider),
+        timeoutMs: LISTING_TIMEOUT_MS,
+        retry: 2,
+        retryDelayMs: 5_000,
+      },
+    );
+    if (!body?.success) return null;
+    rows.push(...(body.data?.items ?? []));
+    pages = body.data?.total_pages ?? 1;
+  }
+  return rows.flatMap((r): Listing[] => {
+    const channel = ALIAS_CHANNEL.exec(r.alias)?.[1];
+    if (r.base_model !== model || !channel) return [];
+    return [
+      {
+        channel_id: Number(channel),
+        listing_id: r.id,
+        supplier_name: `s${r.supplier_id}`,
+        channel_name: r.channel_no ?? "",
+        description: r.description ?? "",
+        smart_routing_labels: [],
+        model_name: r.base_model,
+        charge_type: r.charge_type,
+        listing_availability: r.status === "active" ? 1 : 0,
+        supplier_channel_disabled: r.channel_alive === false,
+        user_channel_disabled: false,
+        authenticity_guaranteed: r.authentic === true,
+        input_price_micros: Math.round(r.input_price_usd * MICROS_PER_USD),
+        output_price_micros: Math.round(r.output_price_usd * MICROS_PER_USD),
+        ...(typeof r.cache_read_price_usd === "number"
+          ? {
+              cache_read_price_micros: Math.round(
+                r.cache_read_price_usd * MICROS_PER_USD,
+              ),
+            }
+          : {}),
+        recent_success_rate: r.success_rate ?? 0,
+        sample_count: r.sample_count ?? 0,
+        alias: r.alias,
+      },
+    ];
+  });
+}
+
 // null is "the marketplace could not say", [] is "no merchant lists it".
 export async function fetchListingsForModel(
   provider: A7ProviderConfig,
   model: string,
 ): Promise<Listing[] | null> {
+  if (provider.listingMode === "alias")
+    return fetchAliasListings(provider, model);
   const url =
     `${provider.baseUrl.replace(/\/$/, "")}/api/marketplace/channels/search` +
     `?model=${encodeURIComponent(model)}&route_status=all&exclude_unavailable=true&sort=price_asc`;

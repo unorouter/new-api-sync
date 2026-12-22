@@ -512,7 +512,7 @@ async function walkA7Provider(
         const probeLane = (lane: MerchantLane, key: string) =>
           testAndFilterModels({
             usageTruth: provider.usageTruth ?? false,
-            allModels: [lane.model],
+            allModels: [wireModel(lane)],
             baseUrl,
             apiKey: key,
             channelType: CHANNEL_TYPES.OPENAI,
@@ -543,11 +543,11 @@ async function walkA7Provider(
             if (
               token?.cached &&
               verdict.workingModels.length === 0 &&
-              rejectedStatus(verdict, probe.lane.model)
+              rejectedStatus(verdict, wireModel(probe.lane))
             ) {
               evictLaneKey(name, { name: laneName }, "probe");
               clearTestFail(
-                `${name}:${probe.lane.listing.channel_id}|${probe.lane.model}`,
+                `${name}:${probe.lane.listing.channel_id}|${wireModel(probe.lane)}`,
               );
               consola.warn(
                 `[${name}] cached key for ${laneName} evicted: probe answered ${verdict.details?.[0]?.httpStatus}`,
@@ -565,7 +565,7 @@ async function walkA7Provider(
             }
             if (
               verdict.workingModels.length === 0 &&
-              rejectedStatus(verdict, probe.lane.model)
+              rejectedStatus(verdict, wireModel(probe.lane))
             )
               laneKeyStats(name).rejected++;
             return { probe: { lane: probe.lane, key }, verdict };
@@ -577,9 +577,11 @@ async function walkA7Provider(
           kept.push({
             lane: probe.lane,
             key: probe.key,
-            rateLimited: verdict.rateLimitedModels.includes(probe.lane.model),
+            rateLimited: verdict.rateLimitedModels.includes(
+              wireModel(probe.lane),
+            ),
             noThink:
-              verdict.details?.find((d) => d.model === probe.lane.model)
+              verdict.details?.find((d) => d.model === wireModel(probe.lane))
                 ?.noThink === true,
           });
           const exposed =
@@ -692,6 +694,10 @@ async function walkA7Provider(
   };
 }
 
+// The id the upstream is called with: a seller alias on alias markets, else the model.
+const wireModel = (lane: MerchantLane): string =>
+  lane.listing.alias ?? lane.model;
+
 function buildLaneOffer(
   provider: A7ProviderConfig,
   config: RuntimeConfig,
@@ -709,7 +715,7 @@ function buildLaneOffer(
   const upstreamRatio = input / USD_PER_M_PER_RATIO;
   const model: OfferModel = {
     exposed: (config.modelMapping?.[lane.model] ?? lane.model).toLowerCase(),
-    upstream: lane.model,
+    upstream: wireModel(lane),
     modelType: inferModelType(lane.model),
     upstreamRatio,
     upstreamCompletionRatio: input > 0 ? output / input : 1,

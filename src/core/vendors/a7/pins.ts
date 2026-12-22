@@ -535,6 +535,13 @@ export async function ensurePins(
     pinned: new Set<string>(),
     throttled: 0,
   };
+  // An alias names its seller in the model id itself, so there is nothing to pin.
+  if (provider.listingMode === "alias") {
+    for (const lane of lanes)
+      if (tokens.has(laneTokenName(lane)))
+        result.pinned.add(laneTokenName(lane));
+    return result;
+  }
   const existing = new Map<string, number>();
   if (!dryRun) {
     for (const pin of await listPins(provider))
