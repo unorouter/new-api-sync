@@ -487,9 +487,6 @@ export async function judgeAndPushAnswerFingerprints(
   return summary;
 }
 
-export const readFingerprintSummary = (): FingerprintSummary | null =>
-  readJson<FingerprintSummary>(join(logsDir(), SUMMARY_FILE));
-
 const fmt = (n: number | null | undefined, digits = 2): string =>
   typeof n === "number" && Number.isFinite(n) ? n.toFixed(digits) : "-";
 

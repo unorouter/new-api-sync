@@ -131,7 +131,7 @@ code and Chinese, no AI attribution in git. Strings via `t("SECTION.KEY")` with 
 `src/web/public/i18n/{en,zh}.json` and `src/server/i18n.ts`. Query keys from `lib/react-query/keys.ts`.
 
 Release by bumping `version` and merging to `main`, `release.yml` builds. Never ship binaries by hand.
-`scripts/`, `reference/`, `config*.yml` are gitignored.
+`config*.yml` is gitignored.
 
 ## Cluster
 

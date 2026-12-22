@@ -11,6 +11,7 @@ import { TIMEOUTS, type ModelType } from "@core/types";
 import { t } from "@server/i18n";
 import { timingSnapshot } from "@core/infra/timing";
 import { consola } from "consola";
+import { pruneOldReports } from "@core/infra/paths";
 import { mkdirSync, writeFileSync } from "fs";
 import { join } from "path";
 import {
@@ -218,6 +219,7 @@ export function writeTestReport(): string | null {
   const ts = new Date().toISOString().replace(/[:.]/g, "-");
   const path = join(logsDir, `${ts}-model-tests.json`);
   writeFileSync(path, JSON.stringify(redactedReport(), null, 2));
+  pruneOldReports();
   consola.info(t("CORE.TESTER.REPORT_WRITTEN", { path }));
   return path;
 }

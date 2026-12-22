@@ -1,6 +1,6 @@
 import type { RuntimeConfig } from "@core/config";
 import { getConcurrencyGate } from "@core/infra/concurrency";
-import { logsDir } from "@core/infra/paths";
+import { logsDir, pruneOldReports } from "@core/infra/paths";
 import { VerdictStore } from "@core/infra/verdict-store";
 import type { Channel } from "@core/types";
 import type {
@@ -379,6 +379,7 @@ function writeReconcileArtifact(
   const ts = new Date().toISOString().replace(/[:.]/g, "-");
   const path = join(dir, `${ts}-reconcile.json`);
   writeFileSync(path, JSON.stringify({ ...result, evidence }, null, 2));
+  pruneOldReports();
   return path;
 }
 

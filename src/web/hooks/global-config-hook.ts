@@ -1,8 +1,4 @@
-import type {
-  GlobalConfigType,
-  LocaleValue,
-  ThemeValue,
-} from "@core/validations/config";
+import type { GlobalConfigType } from "@core/validations/config";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "use-intl";
 import { msg } from "@web/lib/constants";
@@ -44,55 +40,6 @@ export function useSaveGlobalConfig() {
     },
     onError: (error) => {
       toast.error(error instanceof Error ? error.message : String(error));
-    },
-  });
-}
-
-/**
- * Read-modify-write the `locale` field on the global config. Keeps the
- * call-site ergonomic for a single toggle while still bouncing through
- * the React Query cache.
- */
-export function useSetGlobalLocale() {
-  const queryClient = useQueryClient();
-  const save = useSaveGlobalConfig();
-  return useMutation({
-    mutationFn: async (locale: LocaleValue) => {
-      const current =
-        queryClient.getQueryData<GlobalConfigType>(queryKeys.globalConfig()) ??
-        {};
-      const next: GlobalConfigType = { ...current, locale };
-      return save.mutateAsync(next);
-    },
-  });
-}
-
-/** Read-modify-write the `theme` field on the global config. */
-export function useSetGlobalTheme() {
-  const queryClient = useQueryClient();
-  const save = useSaveGlobalConfig();
-  return useMutation({
-    mutationFn: async (theme: ThemeValue) => {
-      const current =
-        queryClient.getQueryData<GlobalConfigType>(queryKeys.globalConfig()) ??
-        {};
-      const next: GlobalConfigType = { ...current, theme };
-      return save.mutateAsync(next);
-    },
-  });
-}
-
-/** Read-modify-write selected config on the global config. */
-export function useSetGlobalSelectedConfig() {
-  const queryClient = useQueryClient();
-  const save = useSaveGlobalConfig();
-  return useMutation({
-    mutationFn: async (selectedConfigName: string) => {
-      const current =
-        queryClient.getQueryData<GlobalConfigType>(queryKeys.globalConfig()) ??
-        {};
-      const next: GlobalConfigType = { ...current, selectedConfigName };
-      return save.mutateAsync(next);
     },
   });
 }

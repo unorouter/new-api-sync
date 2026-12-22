@@ -184,8 +184,6 @@ export async function loadLaneKeys(
   }
 }
 
-export const laneKeysEnabled = (): boolean => enabled;
-
 // A hit needs the listed name to match too: the id is authoritative, the name
 // guards against a corrupted or hand edited file mapping an id to another lane.
 export function getLaneKey(

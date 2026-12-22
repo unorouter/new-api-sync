@@ -326,10 +326,6 @@ const PipelineModeEnum = T.Union([T.Literal("run"), T.Literal("reset")]);
 
 export type LocaleValue = Static<typeof LocaleEnum>;
 export type ThemeValue = Static<typeof ThemeEnum>;
-export type MainTabValue = Static<typeof MainTabEnum>;
-export type HistoryTabValue = Static<typeof HistoryTabEnum>;
-export type RunResultFilterValue = Static<typeof RunResultFilterEnum>;
-export type PipelineModeValue = Static<typeof PipelineModeEnum>;
 
 // prettier-ignore
 export const GlobalConfigSchema = T.Object({ locale: Opt(LocaleEnum), theme: Opt(ThemeEnum), mainTab: Opt(MainTabEnum), historyTab: Opt(HistoryTabEnum), selectedRunId: Opt(T.Union([T.String(), T.Null()])), runResultFilter: Opt(RunResultFilterEnum), runQuery: Opt(T.String()), authenticityQuery: Opt(T.String()), selectedConfigName: Opt(T.String()), pipelineMode: Opt(PipelineModeEnum), verbose: Opt(T.Boolean()), onlyProviders: Opt(T.Record(T.String(), T.Array(T.String()))), modelFilter: Opt(T.Record(T.String(), T.String())), blacklist: Opt(T.Array(str)), modelMapping: Opt(T.Record(T.String(), T.String())), groupMapping: Opt(T.Record(T.String(), T.String())), channelParamOverride: Opt(T.Array(T.Object({ channels: T.Array(str, { minItems: 1 }), operations: T.Array(T.Record(T.String(), T.Unknown()), { minItems: 1 }) }))) });

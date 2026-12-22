@@ -43,8 +43,4 @@ config*.yaml*
 pnpm-lock.yaml
 package-lock.json
 yarn.lock
-scripts
-reference
-.secrets/
-logs/observe-*.jsonl
 scratchpad
