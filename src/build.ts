@@ -28,6 +28,9 @@ const TARGETS = process.env.SYNC_TARGETS?.split(",").filter(Boolean) ?? [
   "bun-windows-arm64",
 ];
 
+// The release cross-compiles, which --aot can not, so only the image build sets it.
+const AOT = process.env.SYNC_AOT === "1";
+
 // Minimal content-type lookup; anything not here falls back to octet-stream
 // at serve time.
 const CONTENT_TYPES: Record<string, string> = {
@@ -149,7 +152,7 @@ for (const target of TARGETS) {
     "bun",
     "build",
     "--compile",
-    `--target=${target}`,
+    ...(AOT ? ["--aot"] : [`--target=${target}`]),
     "--minify",
     ENTRY,
     `--outfile=${binaryPath(target)}`,
