@@ -1,4 +1,8 @@
 import { createHash } from "crypto";
+import {
+  DEFAULT_KEY_EXPIRY_DAYS,
+  DEFAULT_KEY_RENEW_WITHIN_DAYS,
+} from "@core/catalog/constants/key-lifetime";
 import { fetchJson, fetchJsonResult } from "@core/infra/http";
 import { throwIfRunAborted } from "@core/infra/abort";
 import { consola } from "consola";
@@ -20,8 +24,6 @@ import { t } from "@server/i18n";
 
 const PROVISION_CONCURRENCY = 4;
 const DAY_MS = 86_400_000;
-export const DEFAULT_KEY_EXPIRY_DAYS = 90;
-export const DEFAULT_KEY_RENEW_WITHIN_DAYS = 14;
 export const DEFAULT_KEY_DAILY_LIMIT_USD = 15;
 
 export interface RemoteKey {

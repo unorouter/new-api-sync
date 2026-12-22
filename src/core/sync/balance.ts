@@ -1,10 +1,10 @@
+import { DEFAULT_KEY_RENEW_WITHIN_DAYS } from "@core/catalog/constants/key-lifetime";
 import { getConcurrencyGate } from "@core/infra/concurrency";
 import { tryFetchJson } from "@core/infra/http";
 import type { RuntimeConfig } from "@core/config";
 import type { AnyProviderConfig } from "@core/validations/config";
 import { NewApiClient } from "@core/vendors/newapi/client";
 import {
-  DEFAULT_KEY_RENEW_WITHIN_DAYS,
   daysUntilExpiry,
   listOpenRouterKeys,
 } from "@core/vendors/openrouter/keys";
@@ -253,11 +253,10 @@ export function printBalanceSummary(
     }),
   );
 
+  if (!listKeys) return;
   if (result.keys.length === 0 && result.keyErrors.length === 0) return;
-  if (listKeys)
-    consola.info(t("CLI.BALANCE.KEYS_HEADER", { count: result.keys.length }));
+  consola.info(t("CLI.BALANCE.KEYS_HEADER", { count: result.keys.length }));
   for (const k of result.keys) {
-    if (!listKeys && !k.expiringSoon) continue;
     const params = {
       account: k.account,
       name: k.name,

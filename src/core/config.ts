@@ -4,7 +4,7 @@ import { MODEL_TYPES, type ModelType } from "@core/types";
 import {
   DEFAULT_KEY_EXPIRY_DAYS,
   DEFAULT_KEY_RENEW_WITHIN_DAYS,
-} from "@core/vendors/openrouter/keys";
+} from "@core/catalog/constants/key-lifetime";
 import {
   ConfigSchema,
   GlobalConfigSchema,
