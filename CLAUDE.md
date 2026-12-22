@@ -219,6 +219,8 @@ battery runs at most once a day per lane after 4 sampled runs (`answerFingerprin
 every ladder pushed both CronJobs past their deadlines (2026-09-22). The store object (about 18 MB) is
 rewritten only by a process that recorded a run.
 
+**Order of a lane test.** About 16 cheap requests first (identity, survey, script tokens). A lane they fail is asked nothing else. The rest follows only then. The battery and the tokenizer probe sit the first test only for Claude, the one maker with reference answers; other makers' lanes sit them weekly once live (`observationDue`). A test without a clear answer keeps a lane that passed before and retries a new one after 2 hours.
+
 The tokenizer probe (lm-detector's, a note in `ai-model-verifier`) rides the same daily cadence. Its class and
 claim check land in the observe log's `reports.tokenizerProbe`. It reads multiplied usage as an unlisted tokenizer,
 so it never replaces `tokenizer-family`.
