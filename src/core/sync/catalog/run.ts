@@ -1,6 +1,6 @@
 import { parseModelList } from "@core/catalog/constants/patterns";
 import type { RuntimeConfig } from "@core/config";
-import { logsDir } from "@core/infra/paths";
+import { reportsDir } from "@core/infra/paths";
 import type { Channel } from "@core/types";
 import { NewApiClient } from "@core/vendors/newapi/client";
 import { t } from "@server/i18n";
@@ -327,7 +327,7 @@ export async function runCatalog(
 
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const ext = opts.json ? "json" : "tsv";
-  const path = opts.out ?? join(logsDir(), `catalog-${stamp}.${ext}`);
+  const path = opts.out ?? join(reportsDir(), `catalog-${stamp}.${ext}`);
   const summaryPath = path.replace(/\.(tsv|json)$/, "") + `-summary.${ext}`;
   await mkdir(dirname(path), { recursive: true });
   if (opts.json) {

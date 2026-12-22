@@ -1,6 +1,6 @@
 import type { RuntimeConfig } from "@core/config";
 import { getConcurrencyGate } from "@core/infra/concurrency";
-import { logsDir, pruneOldReports } from "@core/infra/paths";
+import { pruneOldReports, reportsDir } from "@core/infra/paths";
 import { VerdictStore } from "@core/infra/verdict-store";
 import type { Channel } from "@core/types";
 import type {
@@ -11,7 +11,7 @@ import { loadProbeIds } from "@core/testing/probe-ids";
 import { NewApiClient } from "@core/vendors/newapi/client";
 import { t } from "@server/i18n";
 import { consola } from "consola";
-import { mkdirSync, writeFileSync } from "fs";
+import { writeFileSync } from "fs";
 import { join } from "path";
 import {
   extendCoverage,
@@ -374,10 +374,8 @@ function writeReconcileArtifact(
   result: ReconcileResult,
   evidence: ProviderEvidence[],
 ): string {
-  const dir = logsDir();
-  mkdirSync(dir, { recursive: true });
   const ts = new Date().toISOString().replace(/[:.]/g, "-");
-  const path = join(dir, `${ts}-reconcile.json`);
+  const path = join(reportsDir(), `${ts}-reconcile.json`);
   writeFileSync(path, JSON.stringify({ ...result, evidence }, null, 2));
   pruneOldReports();
   return path;

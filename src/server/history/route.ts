@@ -21,7 +21,7 @@ import {
 import { join } from "node:path";
 
 /**
- * History routes — exposes the `logs/` directory.
+ * History routes — exposes the `logs/` directory, runs under `logs/reports/`.
  *
  * Log files:
  *   - `<iso>-model-tests.json`        — one per sync run; written by
@@ -43,6 +43,7 @@ import { join } from "node:path";
  */
 
 const LOGS_DIR = "logs";
+const REPORTS_DIR = "logs/reports";
 const TEST_FILE_RE = /^(.+)-model-tests\.json$/;
 const VERDICT_FILE = "verdict-cache.json";
 const AUTHENTICITY_FILE = "authenticity-cache.json";
@@ -71,9 +72,9 @@ function runResults(run: RawRun): RawResult[] {
 }
 
 function listRunIds(): string[] {
-  if (!existsSync(LOGS_DIR)) return [];
+  if (!existsSync(REPORTS_DIR)) return [];
   const ids: string[] = [];
-  for (const file of readdirSync(LOGS_DIR)) {
+  for (const file of readdirSync(REPORTS_DIR)) {
     const match = TEST_FILE_RE.exec(file);
     if (match) ids.push(match[1]!);
   }
@@ -84,7 +85,7 @@ function listRunIds(): string[] {
 }
 
 function runPath(id: string): string {
-  return join(LOGS_DIR, `${id}-model-tests.json`);
+  return join(REPORTS_DIR, `${id}-model-tests.json`);
 }
 
 function readRun(id: string): RawRun | null {

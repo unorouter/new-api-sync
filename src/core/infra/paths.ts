@@ -1,18 +1,24 @@
-import { readdirSync, statSync, unlinkSync } from "fs";
+import { mkdirSync, readdirSync, statSync, unlinkSync } from "fs";
 import { join } from "path";
 
 const REPORT_KEEP_MS = 14 * 24 * 3600 * 1000;
-const REPORT =
-  /-model-tests\.json$|-reconcile\.json$|^observe-.*\.jsonl$|^catalog-|^cost-breakdown-/;
 
+/** What a run remembers: verdicts, keys, ledgers. Never pruned here. */
 export function logsDir(): string {
   return join(process.cwd(), "logs");
 }
 
+/** One file per run or day, gone after two weeks. */
+export function reportsDir(): string {
+  const dir = join(logsDir(), "reports");
+  mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
 export function pruneOldReports(): void {
   const cutoff = Date.now() - REPORT_KEEP_MS;
-  for (const name of readdirSync(logsDir())) {
-    const path = join(logsDir(), name);
-    if (REPORT.test(name) && statSync(path).mtimeMs < cutoff) unlinkSync(path);
+  for (const name of readdirSync(reportsDir())) {
+    const path = join(reportsDir(), name);
+    if (statSync(path).mtimeMs < cutoff) unlinkSync(path);
   }
 }

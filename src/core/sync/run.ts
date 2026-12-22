@@ -18,7 +18,7 @@ import {
   resetKeyRetirements,
   retireReplacedKeys,
 } from "@core/vendors/openrouter/keys";
-import { logsDir } from "@core/infra/paths";
+import { reportsDir } from "@core/infra/paths";
 import { applySyncDiff, projectChannels } from "@core/sync/apply";
 import { buildSyncDiff } from "@core/sync/diff";
 import {
@@ -445,7 +445,7 @@ function writeApplyErrorsLog(
   const upstream = drainUpstreamErrors();
   if (applyErrors.length === 0 && upstream.length === 0) return null;
   const ts = new Date().toISOString().replace(/[:.]/g, "-");
-  const path = join(logsDir(), `${ts}-apply-errors.json`);
+  const path = join(reportsDir(), `${ts}-apply-errors.json`);
   writeJsonAtomic(path, {
     version: 1,
     generatedAt: new Date().toISOString(),

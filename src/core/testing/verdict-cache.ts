@@ -1,7 +1,7 @@
 import { readJson, writeJsonAtomic } from "@core/infra/fs";
 import { appendFileSync, mkdirSync } from "fs";
 import { dirname } from "path";
-import { logsDir } from "@core/infra/paths";
+import { logsDir, reportsDir } from "@core/infra/paths";
 import { consola } from "consola";
 import { join } from "path";
 import { t } from "@server/i18n";
@@ -452,8 +452,7 @@ async function flushObservations(store?: VerdictStore): Promise<void> {
   if (pendingObservations.length > 0) {
     const lines = pendingObservations.splice(0);
     const day = new Date().toISOString().slice(0, 10);
-    const path = join(logsDir(), `observe-${day}.jsonl`);
-    mkdirSync(dirname(path), { recursive: true });
+    const path = join(reportsDir(), `observe-${day}.jsonl`);
     appendFileSync(path, lines.join("\n") + "\n");
     unpushedObservations.push(...lines);
   }

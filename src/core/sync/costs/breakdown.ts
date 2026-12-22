@@ -1,5 +1,5 @@
 import type { RuntimeConfig } from "@core/config";
-import { logsDir } from "@core/infra/paths";
+import { reportsDir } from "@core/infra/paths";
 import type { VerdictStore } from "@core/infra/verdict-store";
 import {
   QUOTA_PER_USD,
@@ -23,7 +23,7 @@ import {
 } from "@core/vendors/newapi/context";
 import { t } from "@server/i18n";
 import { consola } from "consola";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 // The relay log API stops at 10,000 rows per query, so a day is read in slices
@@ -126,9 +126,8 @@ export async function buildCostBreakdown(
   const start = Date.parse(`${day}T00:00:00Z`) / 1000;
   const end = start + DAY_SECONDS;
 
-  mkdirSync(logsDir(), { recursive: true });
   const checkpoint = join(
-    logsDir(),
+    reportsDir(),
     `cost-breakdown-${providerName}-${day}.json`,
   );
   let state: { slices: number; rows: ProbeRow[] } = { slices: 0, rows: [] };

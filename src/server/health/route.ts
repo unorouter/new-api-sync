@@ -8,6 +8,7 @@ import { join } from "node:path";
 import pkg from "../../../package.json" with { type: "json" };
 
 const LOGS_DIR = "logs";
+const REPORTS_DIR = "logs/reports";
 const TEST_FILE_RE = /^(.+)-model-tests\.json$/;
 const VERDICT_FILE = "verdict-cache.json";
 const AUTHENTICITY_FILE = "authenticity-cache.json";
@@ -15,27 +16,28 @@ const LEGACY_AUTHENTICITY_FILE = "authenticity-blacklist.json";
 
 interface RawRun {
   timestamp?: string;
+  modelTests?: { http?: { pass?: boolean } }[];
   results?: { http?: { pass?: boolean } }[];
 }
 
 /**
- * Read the newest `logs/*-model-tests.json` and return a compact summary.
+ * Read the newest `logs/reports/*-model-tests.json` and return a compact summary.
  * Lexicographic sort on the ISO-ish filename prefix picks the latest run.
  */
 function summarizeLastRun() {
-  if (!existsSync(LOGS_DIR)) return null;
+  if (!existsSync(REPORTS_DIR)) return null;
   let newestId: string | null = null;
-  for (const file of readdirSync(LOGS_DIR)) {
+  for (const file of readdirSync(REPORTS_DIR)) {
     const match = TEST_FILE_RE.exec(file);
     if (!match) continue;
     const id = match[1]!;
     if (!newestId || id > newestId) newestId = id;
   }
   if (!newestId) return null;
-  const path = join(LOGS_DIR, `${newestId}-model-tests.json`);
+  const path = join(REPORTS_DIR, `${newestId}-model-tests.json`);
   try {
     const run = JSON.parse(readFileSync(path, "utf8")) as RawRun;
-    const results = run.results ?? [];
+    const results = run.modelTests ?? run.results ?? [];
     const passed = results.filter((r) => r.http?.pass === true).length;
     return {
       id: newestId,

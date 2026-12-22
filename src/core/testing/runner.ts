@@ -11,8 +11,8 @@ import { TIMEOUTS, type ModelType } from "@core/types";
 import { t } from "@server/i18n";
 import { timingSnapshot } from "@core/infra/timing";
 import { consola } from "consola";
-import { pruneOldReports } from "@core/infra/paths";
-import { mkdirSync, writeFileSync } from "fs";
+import { pruneOldReports, reportsDir } from "@core/infra/paths";
+import { writeFileSync } from "fs";
 import { join } from "path";
 import {
   authenticityProbeAccumulator,
@@ -214,10 +214,8 @@ export function recordOpenRouterEndpointsForModel(
 export function writeTestReport(): string | null {
   saveVerdictCache();
   if (testReport.modelTests.length === 0) return null;
-  const logsDir = join(process.cwd(), "logs");
-  mkdirSync(logsDir, { recursive: true });
   const ts = new Date().toISOString().replace(/[:.]/g, "-");
-  const path = join(logsDir, `${ts}-model-tests.json`);
+  const path = join(reportsDir(), `${ts}-model-tests.json`);
   writeFileSync(path, JSON.stringify(redactedReport(), null, 2));
   pruneOldReports();
   consola.info(t("CORE.TESTER.REPORT_WRITTEN", { path }));
