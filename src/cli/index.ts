@@ -39,6 +39,8 @@ import {
 } from "@core/testing/answer-fingerprints";
 import { sourceOfFor } from "@core/testing/fingerprint-source";
 import { VerdictStore } from "@core/infra/verdict-store";
+import { blacklistReasons, compileRules } from "@core/decide/rules";
+import { decide, printDecideReport } from "@core/decide/run";
 import { loadVerdictCache } from "@core/testing/verdict-cache";
 import {
   prefixClusterReport,
@@ -375,6 +377,41 @@ program
       const report = prefixClusterReport();
       if (options.json) console.log(JSON.stringify(report, null, 2));
       else printPrefixClusterReport(report, options.model);
+    },
+  );
+
+program
+  .command("decide")
+  .description(t("CLI.COMMAND.DECIDE_DESC"))
+  .option("-c, --config <path>", t("CLI.OPTION.CONFIG_PATH"))
+  .option("--why <lane>", t("CLI.OPTION.DECIDE_WHY"))
+  .option("--json", t("CLI.OPTION.RECONCILE_JSON"))
+  .option("-v, --verbose", t("CLI.OPTION.VERBOSE"))
+  .action(
+    async (options: {
+      config?: string;
+      why?: string;
+      json?: boolean;
+      verbose?: boolean;
+    }) => {
+      if (options.verbose) consola.level = 4;
+      const config = await loadConfig(options.config);
+      const text = await Bun.file(options.config ?? "config.yml").text();
+      const [channels] = await Promise.all([
+        new NewApiClient(config.target, "target").listChannels(),
+        loadVerdictCache(
+          config.verdictStore
+            ? new VerdictStore(config.verdictStore)
+            : undefined,
+        ),
+      ]);
+      const report = decide(
+        config,
+        channels,
+        compileRules(config, blacklistReasons(text)),
+      );
+      if (options.json) console.log(JSON.stringify(report, null, 2));
+      else printDecideReport(report, options.why);
     },
   );
 

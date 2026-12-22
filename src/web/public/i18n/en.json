@@ -262,7 +262,8 @@
       "GRADE_DESC": "Lane grader only: judge the current window and quarantine flagged lanes, independent of the metadata and full-run schedule",
       "CATALOG_DESC": "dump what every provider serves next to what we publish, one row per provider, upstream group and model, into one flat file; read-only, no probes or writes",
       "COSTS_DESC": "probe spend from the cost ledger in real USD (yuan-labelled relays converted with their cost factor), per provider and day; --breakdown splits one provider's day by verdict, model, seller and lane; read-only",
-      "PREFIX_REPORT_DESC": "print hidden prefix clusters per model: the zero, each offset cluster with its provider count, allowed or suspect, and the ceiling; read only"
+      "PREFIX_REPORT_DESC": "print hidden prefix clusters per model: the zero, each offset cluster with its provider count, allowed or suspect, and the ceiling; read only",
+      "DECIDE_DESC": "read every block and margin setting as one rule list and show where it disagrees with the live lanes; read only"
     },
     "OPTION": {
       "CONFIG_PATH": "config file path",
@@ -288,7 +289,8 @@
       "COSTS_SINCE": "window to report, e.g. 7d, 30d",
       "COSTS_BREAKDOWN": "split one provider's probe spend (a7 or a newapi relay) by verdict, model, seller and lane",
       "COSTS_DAY": "UTC day for --breakdown, e.g. 2026-11-29 (default yesterday); probe ids are kept 7 days",
-      "COSTS_TOP": "rows per list in the breakdown"
+      "COSTS_TOP": "rows per list in the breakdown",
+      "DECIDE_WHY": "explain these lanes only (glob on the lane name)"
     },
     "STATUS": {
       "UI_RUNNING": "new-api-sync UI running at http://localhost:{port}"
@@ -799,6 +801,18 @@
     "TYPESAFE": {
       "KEY_FROM_INVALID": "[{name}] keyFrom {keyFrom} is no openrouter provider with a managementKey",
       "NO_KEY": "[{name}] no key, set apiKey or keyFrom"
+    },
+    "DECIDE": {
+      "SUMMARY": "{lanes} lanes checked, {live} live. {noReason} block rules have no reason written down",
+      "LIVE_AGAINST_RULE": "{n} live lanes a rule says not to sell",
+      "OFF_WITHOUT_REASON": "{n} lanes are switched off for good with no reason on record",
+      "ORPHAN_RULES": "{n} rules name a provider that no longer exists",
+      "WHY_SELL": "{lane} ({status}): no rule blocks it, margin {margin} from {from}, recorded reason: {reason}",
+      "WHY_BLOCK": "{lane} ({status}): blocked by {rule}, reason: {reason}",
+      "NO_REASON": "none",
+      "STATUS_LIVE": "live",
+      "STATUS_OFF": "off",
+      "STATUS_REST": "resting"
     }
   }
 }

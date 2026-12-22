@@ -20,6 +20,7 @@ bun sync costs [--since 30d | --from .. --to ..] [--breakdown a7 --day 2026-11-2
 bun sync grade                    # lane grader, one tick
 bun sync lane-report [--day 2026-10-11] [--live] [--json]
 bun sync catalog [--only p1,p2] [--models "<glob>"] [--out f] [--json]   # read only, upstream listing vs what we publish
+bun sync decide [--why "<lane glob>"] [--json] [-v]   # read only, every block and margin setting as one rule list vs the live lanes
 bun sync baseline [--out f.json]  # dump voted canonical list prices
 bun sync prefix-report [--model glob] [--json]   # hidden prefix clusters per model, provider counts, ceilings
 bun sync ui --port 3000           # dashboard (alias: bun ui)
@@ -39,6 +40,7 @@ src/core/vendors/         protocol adaptors only; every OpenAI-compatible upstre
                           `type: openai-compatible` in config.yml (shared/generic-discovery.ts)
 src/core/testing/         runner, authenticity, request-configs, verdict-cache, answer-fingerprints
 src/core/quality/         lane grader
+src/core/decide/          rule list (`rules:` plus the older settings compiled into it), runs beside the sync and changes nothing
 src/core/catalog/ infra/  name norm + fuzzy metadata; abort, concurrency, http, lock, retry, lane-keys
 src/server/ src/web/      Elysia routes + SSE; React app (lib/rpc.ts, lib/react-query/keys.ts)
 ```

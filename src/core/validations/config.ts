@@ -328,6 +328,11 @@ export type LocaleValue = Static<typeof LocaleEnum>;
 export type ThemeValue = Static<typeof ThemeEnum>;
 
 // prettier-ignore
+/** One decision with its reason. Globs, every given field must match, first match wins. */
+const DecisionRuleSchema = T.Object({ match: T.Object({ provider: Opt(str), group: Opt(str), model: Opt(str) }, { additionalProperties: false, minProperties: 1 }), block: Opt(T.Boolean()), margin: Opt(T.Number({ exclusiveMinimum: 0 })), reason: str }, { additionalProperties: false });
+export type DecisionRule = Static<typeof DecisionRuleSchema>;
+
+// prettier-ignore
 export const GlobalConfigSchema = T.Object({ locale: Opt(LocaleEnum), theme: Opt(ThemeEnum), mainTab: Opt(MainTabEnum), historyTab: Opt(HistoryTabEnum), selectedRunId: Opt(T.Union([T.String(), T.Null()])), runResultFilter: Opt(RunResultFilterEnum), runQuery: Opt(T.String()), authenticityQuery: Opt(T.String()), selectedConfigName: Opt(T.String()), pipelineMode: Opt(PipelineModeEnum), verbose: Opt(T.Boolean()), onlyProviders: Opt(T.Record(T.String(), T.Array(T.String()))), modelFilter: Opt(T.Record(T.String(), T.String())), blacklist: Opt(T.Array(str)), modelMapping: Opt(T.Record(T.String(), T.String())), groupMapping: Opt(T.Record(T.String(), T.String())), channelParamOverride: Opt(T.Array(T.Object({ channels: T.Array(str, { minItems: 1 }), operations: T.Array(T.Record(T.String(), T.Unknown()), { minItems: 1 }) }))) });
 export type GlobalConfigType = Static<typeof GlobalConfigSchema>;
 
@@ -414,6 +419,8 @@ export const ConfigSchema = T.Object({
   globalConcurrency: Opt(T.Integer({ minimum: 1, maximum: 1000 })),
   perUpstreamConcurrency: Opt(T.Integer({ minimum: 1, maximum: 1000 })),
   blacklist: Opt(T.Array(str)),
+  // Read by `sync decide` only, the running sync ignores them.
+  rules: Opt(T.Array(DecisionRuleSchema)),
   // Per model glob, optionally per provider: a longer test timeout and body keys
   // merged into the functional probes (gemini-4-* thinks for 20 s before a token).
   probeOverrides: Opt(
