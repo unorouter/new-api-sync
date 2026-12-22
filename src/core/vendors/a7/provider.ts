@@ -46,6 +46,7 @@ import {
   ensurePins,
   laneNameFromChannel,
   laneTokenName,
+  wireModel,
   type MerchantLane,
 } from "./pins";
 
@@ -693,10 +694,6 @@ async function walkA7Provider(
     extraGroups,
   };
 }
-
-// The id the upstream is called with: a seller alias on alias markets, else the model.
-const wireModel = (lane: MerchantLane): string =>
-  lane.listing.alias ?? lane.model;
 
 function buildLaneOffer(
   provider: A7ProviderConfig,

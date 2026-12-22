@@ -64,6 +64,10 @@ interface PinsResponse {
 
 const TOKEN_NAME_MAX_BYTES = 30;
 
+/** The id the upstream is called with: a seller alias on alias markets, else the model. */
+export const wireModel = (lane: MerchantLane): string =>
+  lane.listing.alias ?? lane.model;
+
 export function laneTokenName(lane: MerchantLane): string {
   return laneTokenNameFor(lane.listing.channel_id, lane.model);
 }

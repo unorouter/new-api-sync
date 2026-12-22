@@ -22,6 +22,7 @@ import {
   channelLane,
   ensureLaneTokens,
   laneTokenName,
+  wireModel,
   type MerchantLane,
 } from "./pins";
 
@@ -125,7 +126,7 @@ export async function reverifyLiveLanes(
       .get(market)
       ?.find((l) => l.channel_id === lane.channelId);
     if (!listing) continue;
-    const key = `${provider.name}:${listing.channel_id}|${market}`;
+    const key = `${provider.name}:${listing.channel_id}|${wireModel({ model: market, listing })}`;
     const failReason = getVerdict(key)?.authenticityReason ?? "";
     if (
       isAuthenticityBlacklisted(key) &&
@@ -167,7 +168,7 @@ export async function reverifyLiveLanes(
     }
     const verdict = await testAndFilterModels({
       usageTruth: provider.usageTruth ?? false,
-      allModels: [item.lane.model],
+      allModels: [wireModel(item.lane)],
       baseUrl,
       apiKey: token.key,
       channelType: CHANNEL_TYPES.OPENAI,
@@ -175,7 +176,7 @@ export async function reverifyLiveLanes(
       testableModelTypes: new Set(["text"]),
       acceptRateLimited: provider.acceptRateLimited,
     });
-    if (verdict.workingModels.includes(item.lane.model)) {
+    if (verdict.workingModels.includes(wireModel(item.lane))) {
       result.passed++;
       return;
     }

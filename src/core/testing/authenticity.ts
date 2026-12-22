@@ -37,6 +37,7 @@ import {
   answerFingerprintDue,
   answerFingerprintRepeats,
   laneHistory,
+  observationDue,
   recordFingerprintRun,
 } from "./answer-fingerprints";
 import { consola } from "consola";
@@ -172,12 +173,26 @@ const OBSERVED: readonly RuleId[] = [
   "tokenizer-probe",
   "system-prompt",
 ];
-// Extra requests per lane, so they ride the answer battery's daily cadence.
-const DAILY: readonly RuleId[] = [
+const BATTERY: ReadonlySet<RuleId> = new Set([
   "answer-fingerprint",
+  "foreign-answers",
   "tokenizer-probe",
+]);
+// Asked first, about 16 requests. A lane they fail is not asked anything else.
+// Rules sharing evidence sit on the same side, or it is bought twice.
+const LATER: ReadonlySet<RuleId> = new Set([
+  ...BATTERY,
+  "thinking-floor",
+  "thinking-honored",
+  "signature",
+  "encoding-mangled",
   "system-prompt",
-];
+  "tokenizer-fingerprint",
+  "token-truth",
+]);
+const DAY_MS = 24 * 3_600_000;
+const isDayOld = (at: string | undefined): boolean =>
+  !at || Date.now() - Date.parse(at) >= DAY_MS;
 
 let observeOnlyByMaker: Record<string, readonly string[]> = {};
 let foreignNeedsBothProbes: ReadonlySet<string> = new Set();
@@ -490,14 +505,20 @@ export async function runAuthenticity(
     setAuthenticityVerdict(opts.logKey, "fail", groupReason);
     return { authentic: false };
   }
-  const battery = opts.ladder && answerFingerprintDue(opts.logKey);
+  const known = getVerdict(opts.logKey);
+  const battery =
+    opts.ladder &&
+    (opts.maker === "anthropic"
+      ? answerFingerprintDue(opts.logKey)
+      : known?.authenticity === "pass" && observationDue(opts.logKey));
+  const prefixDue = opts.ladder && isDayOld(known?.prefixProbe?.at);
   const only: RuleId[] = [
     ...(opts.ladder
-      ? [
-          ...LADDER,
-          ...ENFORCED.filter((r) => battery || r !== "foreign-answers"),
-          ...OBSERVED.filter((r) => battery || !DAILY.includes(r)),
-        ]
+      ? [...LADDER, ...ENFORCED, ...OBSERVED].filter(
+          (r) =>
+            (battery || !BATTERY.has(r)) &&
+            (prefixDue || r !== "system-prompt"),
+        )
       : []),
     ...(opts.fingerprint || opts.ladder
       ? ["tokenizer-fingerprint" as const]
@@ -516,32 +537,51 @@ export async function runAuthenticity(
     ...(opts.extraBody ? { bodyExtras: opts.extraBody } : {}),
     onProbe: probeLog(opts.logKey, replies),
   };
-  const raw = await runRules({
-    ...lane,
-    only,
-    checks: battery
-      ? { answerFingerprint: { repeats: answerFingerprintRepeats() } }
-      : {},
-  });
-  const run: RuleRun = foreignHolds(opts.maker, raw.probes)
-    ? raw
-    : {
-        ...raw,
-        findings: raw.findings.map((f) =>
-          f.rule === "foreign" && f.severity === "fail"
-            ? {
-                ...f,
-                severity: "note" as const,
-                reason: `${f.reason} (one probe or own name)`,
-              }
-            : f,
-        ),
-      };
+  const observed = observedFor(opts.maker);
+  const judging = (f: Finding) =>
+    f.severity !== "note" &&
+    !observed.has(f.rule) &&
+    !selfReferenceAllowed(opts.logKey, opts.model, f);
+  const ask = async (rules: RuleId[]): Promise<RuleRun> => {
+    if (rules.length === 0) return { findings: [], reports: {}, probes: [] };
+    const raw = await runRules({
+      ...lane,
+      only: rules,
+      checks: battery
+        ? { answerFingerprint: { repeats: answerFingerprintRepeats() } }
+        : {},
+    });
+    if (raw.probes.length === 0 || foreignHolds(opts.maker, raw.probes))
+      return raw;
+    return {
+      ...raw,
+      findings: raw.findings.map((f) =>
+        f.rule === "foreign" && f.severity === "fail"
+          ? {
+              ...f,
+              severity: "note" as const,
+              reason: `${f.reason} (one probe or own name)`,
+            }
+          : f,
+      ),
+    };
+  };
+  const first = await ask(only.filter((r) => !LATER.has(r)));
+  const caught = first.findings.some(
+    (f) => f.severity === "fail" && judging(f),
+  );
+  const later = await ask(caught ? [] : only.filter((r) => LATER.has(r)));
+  const run: RuleRun = {
+    probes: first.probes,
+    findings: [...first.findings, ...later.findings],
+    reports: { ...first.reports, ...later.reports },
+  };
   // A billing note, never authenticity: relays rotating account pools miss caches
   // and report odd cache numbers routinely, which says nothing about the model.
-  const cacheProbe = battery
-    ? await probeCache(lane).catch(() => undefined)
-    : undefined;
+  const cacheProbe =
+    opts.ladder && !caught && isDayOld(known?.cacheProbe?.at)
+      ? await probeCache(lane).catch(() => undefined)
+      : undefined;
   const coldAttempt = cacheProbe?.attempts[0];
   if (coldAttempt && coldAttempt.prompt !== null && coldAttempt.cached !== null)
     recordCacheProbe(opts.logKey, {
@@ -552,14 +592,16 @@ export async function runAuthenticity(
         : {}),
     });
   // Observations compared with reference lanes of the model, never a verdict.
-  const knowledge = battery
-    ? await probeKnowledge(lane).catch(() => undefined)
-    : undefined;
-  const toolShape = battery
-    ? await probeToolShape(lane).catch(() => undefined)
-    : undefined;
+  const knowledge =
+    battery && !caught
+      ? await probeKnowledge(lane).catch(() => undefined)
+      : undefined;
+  const toolShape =
+    battery && !caught
+      ? await probeToolShape(lane).catch(() => undefined)
+      : undefined;
   const geminiSource =
-    battery && opts.maker === "google" && opts.wire === "openai"
+    battery && !caught && opts.maker === "google" && opts.wire === "openai"
       ? await probeGeminiSource(opts).catch(() => undefined)
       : undefined;
   if (cacheProbe?.state === "cache-read-on-cold")
@@ -584,7 +626,6 @@ export async function runAuthenticity(
     });
   }
   const fingerprint = run.reports.tokenizerFingerprint;
-  const observed = observedFor(opts.maker);
   const wrapped =
     (fingerprint?.delta ?? 0) > WRAPPED_DELTA
       ? run.findings.find(
@@ -609,12 +650,9 @@ export async function runAuthenticity(
     return { authentic: false, ...(fingerprint ? { fingerprint } : {}) };
   }
 
-  const decisive: Finding | undefined = run.findings.find(
-    (f) =>
-      f.severity !== "note" &&
-      !observed.has(f.rule) &&
-      !selfReferenceAllowed(opts.logKey, opts.model, f),
-  );
+  const against = run.findings.filter(judging);
+  const decisive: Finding | undefined =
+    against.find((f) => f.severity === "fail") ?? against[0];
   observe(opts, run, observed, decisive, cacheProbe, {
     ...(knowledge ? { knowledge } : {}),
     ...(toolShape ? { toolShape } : {}),

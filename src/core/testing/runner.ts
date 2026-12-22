@@ -755,13 +755,19 @@ async function testModels(opts: {
           const cacheFraud = cacheFraudFor(blacklistKey);
           return {
             ...detail,
+            ...(lanePrefix.hardFail
+              ? { success: false, streamSuccess: detail.streamSuccess && false }
+              : {}),
             ...(noThink ? { noThink } : {}),
             ...(prefixTokens !== undefined ? { prefixTokens } : {}),
             ...(cacheFraud ? { cacheFraud } : {}),
           };
         };
+        // "Cannot call tools" is asked again once the pass itself runs out.
         const cachedTool =
-          cached && cached.toolCallSuccess != null
+          cached &&
+          cached.toolCallSuccess != null &&
+          (cached.toolCallSuccess || isTestPassFresh(cached))
             ? {
                 pass: cached.toolCallSuccess,
                 parallel: cached.toolParallel ?? null,
@@ -795,7 +801,10 @@ async function testModels(opts: {
             : null;
         const toolCfg = toolBase && withProbeBody(toolBase);
         const retry = (fn: () => Promise<TestExchange>) =>
-          withRetry(fn, (r) => r.pass, opts.retryPolicy);
+          withRetry(fn, (r) => r.pass, {
+            shouldRetry: (r) => r.status === 200 || isTransientToolFailure(r),
+            ...opts.retryPolicy,
+          });
         // A definitive tool fail is paid generation; only transients are worth re-buying.
         const retryTool = (fn: () => Promise<TestExchange>) =>
           withRetry(fn, (r) => r.pass, {
@@ -883,6 +892,13 @@ async function testModels(opts: {
         // no tier on its own. A cached pass means the generative ladder was
         // already paid for; it is trusted until it expires or the delta moves.
         let authentic = true;
+        let unclear = false;
+        // No clear answer keeps a lane that proved itself before and leaves a new
+        // one for the next run; only evidence against it is a fail.
+        const settle = (a: boolean | null) => {
+          unclear = a === null;
+          authentic = a ?? cached?.authenticity === "pass";
+        };
         if (identityChecked && httpResult.pass) {
           const lane = {
             baseUrl: opts.baseUrl,
@@ -923,16 +939,17 @@ async function testModels(opts: {
             recordTokenizerDelta(blacklistKey, fp.delta);
           }
           if (cachedPass && drift && !rejected)
-            authentic =
+            settle(
               (
                 await runAuthenticity({
                   ...lane,
                   ladder: true,
                   fingerprint: false,
                 })
-              ).authentic === true;
+              ).authentic,
+            );
           else if (!cachedPass || first.authentic === false)
-            authentic = first.authentic === true;
+            settle(first.authentic);
 
           if (
             opts.usageTruth &&
@@ -952,7 +969,7 @@ async function testModels(opts: {
           }
         }
 
-        if (httpResult.pass && failsReasoning(await probeReasoning()))
+        if (success && authentic && failsReasoning(await probeReasoning()))
           authentic = false;
 
         const finalSuccess = success && authentic;
@@ -966,7 +983,9 @@ async function testModels(opts: {
           toolCallSuccess,
           toolParallel,
           toolFresh: cachedTool === null,
-          transientFail: !success && isTransientStatus(httpResult.status),
+          transientFail: success
+            ? unclear
+            : isTransientStatus(httpResult.status),
           failStatus: httpResult.status,
         });
 

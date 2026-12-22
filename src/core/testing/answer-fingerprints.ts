@@ -45,6 +45,7 @@ const HISTORY_WINDOW = 10;
 // run past their Job deadlines.
 const WARM_SAMPLED_RUNS = 4;
 const REFRESH_MS = 24 * 3_600_000;
+const OBSERVE_MS = 7 * REFRESH_MS;
 const MIN_CLUSTER_LANES = 3;
 const MIN_PROFILE_CELLS = 4;
 
@@ -210,6 +211,12 @@ export function recordFingerprintRun(opts: {
   };
   entries.set(opts.key, prior ? mergeEntries(prior, fresh) : fresh);
   recordedSincePush = true;
+}
+
+/** Only Claude has reference answers to judge by; other makers' live lanes sit the battery weekly. */
+export function observationDue(key: string, now = Date.now()): boolean {
+  const last = entries.get(key)?.runs.findLast((r) => r.sample);
+  return !last || now - Date.parse(last.at) >= OBSERVE_MS;
 }
 
 export function answerFingerprintDue(key: string, now = Date.now()): boolean {
