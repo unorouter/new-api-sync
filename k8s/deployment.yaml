@@ -32,7 +32,7 @@ spec:
             - name: ghcr-pull
           containers:
             - name: sync
-              image: ghcr.io/unorouter/new-api-sync:8cc87ef2263a9913ad944296fc17bfef2868bf66@sha256:e5806cc3f6567e767378a06d9db79dc57e2a8724525f6e46b7d6e939c3caede6
+              image: ghcr.io/unorouter/new-api-sync:81fe3a25b0f82668f558ab6253510ef26eea3750@sha256:d7bb314ac9c71960bb2bde618bbb1d25bebd21f1ad02695f8f0d37d7cdbfd7a0
               args: ["metadata"]
               # The guest token's model_limits is refreshed from the gateway's
               # OWN free channels, so it needs no provider config -- only the
@@ -95,7 +95,7 @@ spec:
             - name: ghcr-pull
           containers:
             - name: sync
-              image: ghcr.io/unorouter/new-api-sync:8cc87ef2263a9913ad944296fc17bfef2868bf66@sha256:e5806cc3f6567e767378a06d9db79dc57e2a8724525f6e46b7d6e939c3caede6
+              image: ghcr.io/unorouter/new-api-sync:81fe3a25b0f82668f558ab6253510ef26eea3750@sha256:d7bb314ac9c71960bb2bde618bbb1d25bebd21f1ad02695f8f0d37d7cdbfd7a0
               args: ["grade"]
               env:
                 - name: SYNC_S3_ACCESS_KEY
@@ -174,7 +174,7 @@ spec:
             - name: ghcr-pull
           containers:
             - name: sync
-              image: ghcr.io/unorouter/new-api-sync:8cc87ef2263a9913ad944296fc17bfef2868bf66@sha256:e5806cc3f6567e767378a06d9db79dc57e2a8724525f6e46b7d6e939c3caede6
+              image: ghcr.io/unorouter/new-api-sync:81fe3a25b0f82668f558ab6253510ef26eea3750@sha256:d7bb314ac9c71960bb2bde618bbb1d25bebd21f1ad02695f8f0d37d7cdbfd7a0
               args: ["run", "--only", "a7,ih,si"]
               env:
                 - name: GUEST_API_KEY
@@ -240,7 +240,7 @@ spec:
             - name: ghcr-pull
           containers:
             - name: sync
-              image: ghcr.io/unorouter/new-api-sync:8cc87ef2263a9913ad944296fc17bfef2868bf66@sha256:e5806cc3f6567e767378a06d9db79dc57e2a8724525f6e46b7d6e939c3caede6
+              image: ghcr.io/unorouter/new-api-sync:81fe3a25b0f82668f558ab6253510ef26eea3750@sha256:d7bb314ac9c71960bb2bde618bbb1d25bebd21f1ad02695f8f0d37d7cdbfd7a0
               args: ["run", "--only", "$(WEEKLY_ONLY)"]
               env:
                 - name: WEEKLY_ONLY
@@ -311,7 +311,7 @@ spec:
             - name: ghcr-pull
           containers:
             - name: sync
-              image: ghcr.io/unorouter/new-api-sync:8cc87ef2263a9913ad944296fc17bfef2868bf66@sha256:e5806cc3f6567e767378a06d9db79dc57e2a8724525f6e46b7d6e939c3caede6
+              image: ghcr.io/unorouter/new-api-sync:81fe3a25b0f82668f558ab6253510ef26eea3750@sha256:d7bb314ac9c71960bb2bde618bbb1d25bebd21f1ad02695f8f0d37d7cdbfd7a0
               args: ["run", "--only", "open1,open2"]
               env:
                 - name: GUEST_API_KEY
@@ -376,7 +376,7 @@ spec:
             - name: ghcr-pull
           containers:
             - name: sync
-              image: ghcr.io/unorouter/new-api-sync:8cc87ef2263a9913ad944296fc17bfef2868bf66@sha256:e5806cc3f6567e767378a06d9db79dc57e2a8724525f6e46b7d6e939c3caede6
+              image: ghcr.io/unorouter/new-api-sync:81fe3a25b0f82668f558ab6253510ef26eea3750@sha256:d7bb314ac9c71960bb2bde618bbb1d25bebd21f1ad02695f8f0d37d7cdbfd7a0
               args: ["metadata"]
               env:
                 - name: GUEST_API_KEY
