@@ -5,6 +5,7 @@ import {
 } from "@core/catalog/constants/channel-types";
 import { tryFetchJson } from "@core/infra/http";
 import type { GridPricingInfo, GroupInfo } from "@core/types";
+import { fixedPriceFromBillingExpr } from "@core/pricing/tiered-expr";
 import { t } from "@server/i18n";
 import { consola } from "consola";
 import type { ClientContext } from "./context";
@@ -206,7 +207,8 @@ function parsePricingV1(
     supportedEndpoints: m.supported_endpoint_types ?? m.endpoints ?? [],
     modelPrice:
       m.quota_type !== 0 && (m.model_price ?? 0) > 0
-        ? m.model_price
+        ? // The relay bills the expression, model_price can be stale beside it.
+          (fixedPriceFromBillingExpr(m.billing_expr ?? "") ?? m.model_price)
         : undefined,
     quotaType: m.quota_type >= 2 ? m.quota_type : undefined,
     audioRatio:

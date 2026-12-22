@@ -75,6 +75,19 @@ function parseTierCoefficients(exprStr: string): TierCoefficients[] {
   }
 }
 
+/** Dearest per-request price, or undefined when any tier bills tokens. */
+export function fixedPriceFromBillingExpr(
+  billingExpr: string,
+): number | undefined {
+  const tiers = billingExpr.match(/tier\(/g)?.length ?? 0;
+  const prices = [
+    ...billingExpr.matchAll(/tier\("[^"]*",\s*fixed\(([\d.]+)\)\s*\)/g),
+  ].map((m) => Number(m[1]));
+  if (!tiers || prices.length !== tiers) return undefined;
+  const price = Math.max(...prices);
+  return price > 0 ? price : undefined;
+}
+
 export interface EffectiveTierPricing {
   modelRatio: number;
   completionRatio: number;
