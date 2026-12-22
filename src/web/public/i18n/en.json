@@ -543,6 +543,7 @@
       "TOKEN_DELETED_STALE": "[{name}] Deleted stale token: {token}",
       "TOKEN_EXISTING_KEY_UNAVAILABLE": "[{name}] Could not retrieve full key for existing token \"{token}\"",
       "TOKEN_CREATED_NOT_FOUND": "[{name}] Token \"{token}\" created but not found",
+      "TOKEN_REFILED": "[{name}] Relay filed the new key \"{token}\" under group \"{group}\", lane skipped because that group bills another price",
       "TOKEN_NEW_KEY_UNAVAILABLE": "[{name}] Could not retrieve full key for new token \"{token}\"",
       "ORPHAN_CLEANUP_FAILED": "[{name}] Orphan cleanup failed or not supported",
       "ORPHAN_CLEANUP_DONE": "[{name}] Cleaned up {deleted} orphaned models",

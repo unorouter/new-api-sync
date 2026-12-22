@@ -297,7 +297,14 @@ export async function ensureTokens(
     existing = 0,
     deleted = 0;
   const existingTokens = await listTokens(ctx);
-  const tokensByName = new Map(existingTokens.map((t) => [t.name, t]));
+  // Long group names cut to one token name, so the group has to match too: by name
+  // alone every such lane got the last one's key and was billed at that group's price.
+  const ownToken = (
+    tokens: UpstreamToken[],
+    tokenName: string,
+    group: string,
+  ): UpstreamToken | undefined =>
+    tokens.find((tk) => tk.name === tokenName && (tk.group || group) === group);
   pruneLaneKeys(ctx.name, new Set(existingTokens.map((t) => t.id)));
 
   const suffix = `-${prefix}`;
@@ -348,7 +355,7 @@ export async function ensureTokens(
   for (const group of groups) {
     throwIfRunAborted();
     const tokenName = tokenNameForGroup(group.name);
-    const existingToken = tokensByName.get(tokenName);
+    const existingToken = ownToken(existingTokens, tokenName, group.name);
     if (!existingToken) {
       groupsAwaitingCreate.push({ group, tokenName });
       continue;
@@ -441,22 +448,43 @@ export async function ensureTokens(
 
   if (successfulCreates.length > 0) {
     throwIfRunAborted();
+    const refreshed = await listTokens(ctx);
+    const known = new Set(existingTokens.map((tk) => tk.id));
+    // A relay that files the key under another group ("auto") bills that group's price.
+    const refiled = refreshed.filter(
+      (tk) =>
+        !known.has(tk.id) &&
+        successfulCreates.some((e) => e.tokenName === tk.name) &&
+        !successfulCreates.some(
+          (e) => ownToken([tk], e.tokenName, e.group.name) !== undefined,
+        ),
+    );
+    for (const token of refiled) {
+      consola.warn(
+        t("CORE.NEWAPI.TOKEN_REFILED", {
+          name: ctx.name,
+          token: token.name,
+          group: token.group,
+        }),
+      );
+      await deleteToken(ctx, token.id);
+    }
+    const refiledNames = new Set(refiled.map((tk) => tk.name));
     // Forks that return the full key on create (ephone) are done here; only fall
     // back to a list + reveal for those whose create response carried no key.
     const needLookup = successfulCreates.filter((entry) => {
-      if (entry.inlineKey) {
+      if (!entry.inlineKey) return true;
+      if (
+        !refiledNames.has(entry.tokenName) ||
+        ownToken(refreshed, entry.tokenName, entry.group.name)
+      )
         result[entry.group.name] = normalizeKey(entry.inlineKey);
-        return false;
-      }
-      return true;
+      return false;
     });
-    const refreshedByName = new Map(
-      (await listTokens(ctx)).map((tk) => [tk.name, tk]),
-    );
     // A key seen only on create is cached by token id, or the next run finds it
     // masked again and deletes and recreates every token.
     for (const entry of successfulCreates) {
-      const token = refreshedByName.get(entry.tokenName);
+      const token = ownToken(refreshed, entry.tokenName, entry.group.name);
       if (entry.inlineKey && token)
         putLaneKey(
           ctx.name,
@@ -470,7 +498,7 @@ export async function ensureTokens(
       token: UpstreamToken;
     }[] = [];
     for (const entry of needLookup) {
-      const newToken = refreshedByName.get(entry.tokenName);
+      const newToken = ownToken(refreshed, entry.tokenName, entry.group.name);
       const ctxParams = { name: ctx.name, token: entry.tokenName };
       if (!newToken) {
         consola.warn(t("CORE.NEWAPI.TOKEN_CREATED_NOT_FOUND", ctxParams));

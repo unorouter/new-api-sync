@@ -115,7 +115,6 @@ import {
 } from "@core/sync/option-store";
 import { expandRateLimitModels } from "@core/sync/pipeline/option-maps";
 import { acceptPriceNotices, retireUnpinnedLanes } from "@core/vendors/a7/pins";
-import { deleteChannel } from "@core/vendors/newapi/resources";
 import { MARKETPLACE_KINDS } from "@core/vendors/shared/fallback-lanes";
 import type { Channel, ModelMeta, TargetSnapshot, Vendor } from "@core/types";
 import { MODEL_OPTION_FIELD, MODEL_OPTION_KEYS } from "@core/types";
@@ -1291,6 +1290,8 @@ async function syncUpstreamPricing(
     }),
   );
 
+  await retireLanesOfGoneGroups(newapiConfig, snap.channels, target);
+
   // a7 pauses pins on merchant reprice and the paused lane errors (no
   // smart-routing fallback); accepting the price notices here puts pin upkeep
   // on the metadata cron's cadence instead of the full-sync's.
@@ -1301,7 +1302,7 @@ async function syncUpstreamPricing(
       `[${p.name}] price changes accepted: ${pins.accepted}, left paused: ${pins.leftPaused}`,
     );
     const unpinned = await retireUnpinnedLanes(p, snap.channels, (id) =>
-      deleteChannel(target.ctx, id),
+      target.deleteChannel(id),
     );
     if (unpinned.skipped)
       consola.warn(
@@ -1311,6 +1312,44 @@ async function syncUpstreamPricing(
       consola.warn(
         `[${p.name}] retired ${unpinned.retired.length} unpinned lane(s): ${unpinned.retired.join(", ")}`,
       );
+  }
+}
+
+// A lane whose upstream group is gone can no longer be priced, and its key may
+// already bill another group.
+async function retireLanesOfGoneGroups(
+  config: RuntimeConfig,
+  channels: Channel[],
+  target: NewApiClient,
+): Promise<void> {
+  for (const p of config.providers) {
+    if (p.type !== "newapi") continue;
+    const lanes = channels.filter((c) => c.tag === p.name && c.status === 1);
+    const suffix = `-${p.name}`;
+    try {
+      const { groupRatios } = await new NewApiClient(p, p.name).fetchPricing();
+      const gone = lanes.filter(
+        (c) =>
+          c.remark?.endsWith(suffix) &&
+          !(c.remark.slice(0, -suffix.length) in groupRatios),
+      );
+      if (gone.length === 0) continue;
+      const names = gone.map((c) => c.name).join(", ");
+      if (gone.length > lanes.length / 2) {
+        consola.warn(
+          `[${p.name}] ${gone.length} of ${lanes.length} lanes lost their upstream group, kept as a likely glitch: ${names}`,
+        );
+        continue;
+      }
+      for (const c of gone) if (c.id) await target.deleteChannel(c.id);
+      consola.warn(
+        `[${p.name}] retired ${gone.length} lane(s) whose upstream group is gone: ${names}`,
+      );
+    } catch (err) {
+      consola.warn(
+        `[${p.name}] gone group check skipped: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
   }
 }
 
