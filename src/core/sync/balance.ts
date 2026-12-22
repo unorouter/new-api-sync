@@ -180,20 +180,13 @@ export async function checkBalances(
   config: RuntimeConfig,
 ): Promise<BalanceResult> {
   const gate = getConcurrencyGate();
+  // Never asked: the scoped service token owns no account, and the gateway records
+  // its refusal as a dead credential.
   const target: BalanceEntry = {
     name: t("CLI.BALANCE.TARGET"),
     type: "newapi",
     balance: null,
   };
-  try {
-    target.balance = await new NewApiClient(
-      config.target,
-      "target",
-    ).fetchBalance();
-  } catch (error) {
-    target.error = error instanceof Error ? error.message : String(error);
-  }
-
   const providers = await Promise.all(
     config.providers.map((p) => gate.run(p.name, () => providerBalance(p))),
   );
