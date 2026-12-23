@@ -3,6 +3,7 @@ import { getConcurrencyGate } from "@core/infra/concurrency";
 import { tryFetchJson } from "@core/infra/http";
 import type { RuntimeConfig } from "@core/config";
 import type { AnyProviderConfig } from "@core/validations/config";
+import { ledgerFactorFor } from "@core/testing/probe-cost";
 import { NewApiClient } from "@core/vendors/newapi/client";
 import {
   daysUntilExpiry,
@@ -14,7 +15,10 @@ import { consola } from "consola";
 export interface BalanceEntry {
   name: string;
   type: string;
+  /** in the provider's own unit, yuan on most relays */
   balance: number | null;
+  /** real dollars */
+  usd: number | null;
   error?: string;
 }
 
@@ -31,6 +35,7 @@ export interface KeyExpiryEntry {
 export interface BalanceResult {
   target: BalanceEntry;
   providers: BalanceEntry[];
+  /** real dollars */
   total: number;
   unavailable: number;
   keys: KeyExpiryEntry[];
@@ -94,6 +99,7 @@ async function providerBalance(
     name: provider.name,
     type: provider.type,
     balance: null,
+    usd: null,
   };
   try {
     switch (provider.type) {
@@ -137,6 +143,8 @@ async function providerBalance(
   } catch (error) {
     entry.error = error instanceof Error ? error.message : String(error);
   }
+  if (entry.balance !== null)
+    entry.usd = entry.balance * ledgerFactorFor(provider);
   return entry;
 }
 
@@ -186,6 +194,7 @@ export async function checkBalances(
     name: t("CLI.BALANCE.TARGET"),
     type: "newapi",
     balance: null,
+    usd: null,
   };
   const providers = await Promise.all(
     config.providers.map((p) => gate.run(p.name, () => providerBalance(p))),
@@ -194,8 +203,8 @@ export async function checkBalances(
   let total = 0;
   let unavailable = 0;
   for (const entry of providers) {
-    if (entry.balance === null) unavailable++;
-    else total += entry.balance;
+    if (entry.usd === null) unavailable++;
+    else total += entry.usd;
   }
   return {
     target,
@@ -206,7 +215,7 @@ export async function checkBalances(
   };
 }
 
-const money = (value: number) => `$${value.toFixed(4)}`;
+const money = (value: number) => `$${value.toFixed(2)}`;
 
 export function printBalanceSummary(
   result: BalanceResult,
@@ -219,20 +228,20 @@ export function printBalanceSummary(
           type: entry.type,
           error: entry.error,
         })
-      : entry.balance === null
+      : entry.usd === null
         ? t("CLI.BALANCE.ROW_NONE", { name: entry.name, type: entry.type })
         : t("CLI.BALANCE.ROW", {
             name: entry.name,
             type: entry.type,
-            amount: money(entry.balance),
+            amount: money(entry.usd),
           });
 
   consola.info(t("CLI.BALANCE.HEADER"));
   consola.info(line(result.target));
 
-  const withBalance = result.providers.filter((p) => p.balance !== null);
-  const without = result.providers.filter((p) => p.balance === null);
-  withBalance.sort((a, b) => b.balance! - a.balance!);
+  const withBalance = result.providers.filter((p) => p.usd !== null);
+  const without = result.providers.filter((p) => p.usd === null);
+  withBalance.sort((a, b) => (b.usd ?? 0) - (a.usd ?? 0));
 
   for (const entry of withBalance) consola.info(line(entry));
   for (const entry of without)
