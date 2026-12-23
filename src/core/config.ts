@@ -192,6 +192,23 @@ const CONFIG_CANDIDATES = [
   join(configDir(), "config.yaml"),
 ];
 
+// Relays write a Claude version with a dash or a dot. From 5 on, opus and fable are
+// published with the dot, sonnet and haiku with the dash, so a new version never
+// shows up twice. An entry in config.yml wins.
+const CLAUDE_VERSION_NAMES: Record<string, string> = Object.fromEntries(
+  ["opus", "fable", "sonnet", "haiku"].flatMap((family) =>
+    [5, 6, 7, 8, 9].flatMap((major) =>
+      [1, 2, 3, 4, 5, 6, 7, 8, 9].map((minor) => {
+        const dash = `claude-${family}-${major}-${minor}`;
+        const dot = `claude-${family}-${major}.${minor}`;
+        return family === "opus" || family === "fable"
+          ? [dash, dot]
+          : [dot, dash];
+      }),
+    ),
+  ),
+);
+
 export async function loadConfig(path?: string): Promise<RuntimeConfig> {
   let resolvedPath = path;
   if (!resolvedPath) {
@@ -251,7 +268,7 @@ export async function loadConfig(path?: string): Promise<RuntimeConfig> {
   const mergedBlacklist = [
     ...new Set([...(global.blacklist ?? []), ...(typed.blacklist ?? [])]),
   ];
-  const mergedMapping: Record<string, string> = {};
+  const mergedMapping: Record<string, string> = { ...CLAUDE_VERSION_NAMES };
   for (const [k, v] of [
     ...Object.entries(typed.modelMapping ?? {}),
     ...Object.entries(global.modelMapping ?? {}),
