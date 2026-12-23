@@ -38,6 +38,7 @@ interface Guardrail {
   id?: string;
   name?: string;
   limit_usd?: number;
+  allowed_models?: string[] | null;
 }
 
 export interface WantedKey {
@@ -307,18 +308,15 @@ export async function ensureProvisionedKeys(args: {
               dailyLimitUsd,
               keyHash: current.hash,
             });
-          if (guardrail?.id && guardrail.limit_usd !== dailyLimitUsd) {
-            await fetchJsonResult(
-              api(args.baseUrl, `/v1/guardrails/${guardrail.id}`),
-              {
-                method: "PATCH",
-                headers: auth(args.managementKey),
-                body: { limit_usd: dailyLimitUsd },
-                retry: 2,
-                retryDelayMs: 2000,
-              },
-            );
-          }
+          if (guardrail)
+            await alignGuardrail({
+              baseUrl: args.baseUrl,
+              managementKey: args.managementKey,
+              name,
+              guardrail,
+              allowedModels: wanted.allowedModels,
+              dailyLimitUsd,
+            });
           if (current.limit !== dailyLimitUsd) {
             await fetchJsonResult(
               api(args.baseUrl, `/v1/keys/${current.hash}`),
@@ -480,6 +478,53 @@ export async function retireReplacedKeys(
   }
 }
 
+// OpenRouter stores the dated slug of an allowed model.
+const undated = (model: string) => model.replace(/-\d{8}(?=:|$)/, "");
+
+// The allowlist only ever grows: a model sold free first and paid later kept a
+// guardrail for its free id, and every paid lane 404ed from its first request
+// (2026-12-22).
+async function alignGuardrail(args: {
+  baseUrl: string;
+  managementKey: string;
+  name: string;
+  guardrail: Guardrail;
+  allowedModels: string[];
+  dailyLimitUsd: number;
+}): Promise<void> {
+  const allowed = args.guardrail.allowed_models;
+  const known = new Set(allowed?.map(undated));
+  const missing = allowed
+    ? args.allowedModels.filter((m) => !known.has(undated(m)))
+    : [];
+  const body = {
+    ...(args.guardrail.limit_usd !== args.dailyLimitUsd
+      ? { limit_usd: args.dailyLimitUsd }
+      : {}),
+    ...(allowed && missing.length > 0
+      ? { allowed_models: [...allowed, ...missing] }
+      : {}),
+  };
+  if (!args.guardrail.id || Object.keys(body).length === 0) return;
+  const updated = await fetchJsonResult(
+    api(args.baseUrl, `/v1/guardrails/${args.guardrail.id}`),
+    {
+      method: "PATCH",
+      headers: auth(args.managementKey),
+      body,
+      retry: 2,
+      retryDelayMs: 2000,
+    },
+  );
+  if (!updated.ok)
+    consola.warn(
+      t("CORE.OPENROUTER.GUARDRAIL_UPDATE_FAILED", {
+        name: args.name,
+        error: updated.message,
+      }),
+    );
+}
+
 // A guardrail holds the model allowlist; OpenRouter allows at most one per key,
 // so the guardrail shares the key's name and outlives it across renewals. Without
 // an allowed model we would create an allow-everything guardrail, which is worse
@@ -500,6 +545,8 @@ async function ensureGuardrail(args: {
     return;
   }
   let id = args.existing?.id;
+  if (args.existing)
+    await alignGuardrail({ ...args, guardrail: args.existing });
   if (!id) {
     // A refused allowlist must not throw: by now the key is minted and its secret
     // lives only in this run, so a throw strands every key minted beside it.

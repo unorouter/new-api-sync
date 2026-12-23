@@ -664,6 +664,7 @@
       "KEYS_SUMMARY": "[{name}] keys {minted} minted, {reused} reused, {renewed} renewed",
       "KEY_RENEWED": "[openrouter] {name} expires in {days} days, minted its successor",
       "KEY_RENEW_FAILED": "[openrouter] {name} expires in {days} days and its successor could not be minted, keeping the old key ({error})",
+      "GUARDRAIL_UPDATE_FAILED": "[openrouter] could not update the allowed models or daily cap of {name} ({error}), the next run retries",
       "KEY_RETIRED": "[{provider}] deleted the replaced key {name}",
       "KEY_RETIRE_KEPT": "[{provider}] kept the replaced key {name} because its successor is not on every channel yet, the next run retries",
       "KEY_RETIRE_FAILED": "[{provider}] could not delete the replaced key {name} ({error}), the next run retries"

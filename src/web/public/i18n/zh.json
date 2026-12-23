@@ -664,6 +664,7 @@
       "KEYS_SUMMARY": "[{name}] 密钥：新建 {minted} 个，复用 {reused} 个，续期 {renewed} 个",
       "KEY_RENEWED": "[openrouter] {name} 将在 {days} 天后过期，已创建替代密钥",
       "KEY_RENEW_FAILED": "[openrouter] {name} 将在 {days} 天后过期，替代密钥创建失败，继续使用旧密钥（{error}）",
+      "GUARDRAIL_UPDATE_FAILED": "[openrouter] 无法更新 {name} 的允许模型或每日上限（{error}），下次运行重试",
       "KEY_RETIRED": "[{provider}] 已删除被替换的密钥 {name}",
       "KEY_RETIRE_KEPT": "[{provider}] 保留被替换的密钥 {name}，因为替代密钥尚未写入所有渠道，下次运行重试",
       "KEY_RETIRE_FAILED": "[{provider}] 无法删除被替换的密钥 {name}（{error}），下次运行重试"
