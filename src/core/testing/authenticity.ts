@@ -46,6 +46,7 @@ import {
   probeGeminiSource,
   type GeminiSourceSample,
 } from "./gemini-source-probe";
+import { checkNumbers } from "./number-check";
 import { recordReplyCost } from "./probe-cost";
 import { recordProbeRequestId } from "./probe-ids";
 import type { AuthenticityProbeLog } from "./types";
@@ -235,7 +236,9 @@ function observedFor(maker: MakerId | null): ReadonlySet<string> {
   const cfg =
     (maker ? observeOnlyByMaker[maker] : undefined) ?? observeOnlyByMaker["*"];
   if (cfg) return new Set(cfg);
-  return new Set(maker === "anthropic" ? [] : LADDER);
+  return new Set(
+    maker === "anthropic" ? [] : [...LADDER, "number-fingerprint"],
+  );
 }
 
 let selfReferenceNames: Record<string, Record<string, readonly string[]>> = {};
@@ -570,10 +573,15 @@ export async function runAuthenticity(
   const caught = first.findings.some(
     (f) => f.severity === "fail" && judging(f),
   );
-  const later = await ask(caught ? [] : only.filter((r) => LATER.has(r)));
+  const [later, numbers] = await Promise.all([
+    ask(caught ? [] : only.filter((r) => LATER.has(r))),
+    battery && !caught && opts.maker === "openai" && opts.wire === "openai"
+      ? checkNumbers(lane).catch(() => [])
+      : [],
+  ]);
   const run: RuleRun = {
     probes: first.probes,
-    findings: [...first.findings, ...later.findings],
+    findings: [...first.findings, ...later.findings, ...numbers],
     reports: { ...first.reports, ...later.reports },
   };
   // A billing note, never authenticity: relays rotating account pools miss caches

@@ -231,6 +231,12 @@ The tokenizer probe (lm-detector's, a note in `ai-model-verifier`) rides the sam
 claim check land in the observe log's `reports.tokenizerProbe`. It reads multiplied usage as an unlisted tokenizer,
 so it never replaces `tokenizer-family`.
 
+GPT lanes also sit `checkNumbers` (`testing/number-check.ts`) with the weekly battery: lm-detector's number
+fingerprint once bare and in three separate long conversations, because a reseller can swap the model only past a
+prompt length and only for some requests. Two mismatched sets on one lane fail it, exactly one buys three more long
+conversations. Observed for openai
+until `authenticity.observeOnly.openai` leaves `number-fingerprint` out.
+
 `probeKnowledge` (an invented event the lane claims to know) and `probeToolShape` (tool call shape fingerprint) ride the daily battery into the observe log as `knowledgeProbe` and `toolShapeProbe`, observe only, for comparison with reference lanes.
 The `system-prompt` note (stripped, ignored or injected preamble) rides it too, observe only, and `probeCache` lands in the observe log's `cacheProbe` as a billing note only, never authenticity, since pool-rotating relays report odd cache numbers routinely.
 `probeGeminiSource` (`testing/gemini-source-probe.ts`) adds three small requests on Google lanes of the OpenAI wire (plain `hi`, an invalid temperature, a forced tool call) and lands raw usage shape, ids, extra keys, the error body head and the matched `authenticity.geminiSourceProbe.errorMarkers` in the observe log's `geminiSourceProbe`. Raw facts only, no verdict reads it.
