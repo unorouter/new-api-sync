@@ -392,6 +392,7 @@ export class OptionStore {
   }
 
   async flush(client: NewApiClient, channels: Channel[]): Promise<OptionFlush> {
+    await this.catchUp(client);
     const plan = this.settle(channels);
     const written: string[] = [];
     const errors: OptionFlush["errors"] = [];
@@ -430,21 +431,44 @@ export class OptionStore {
     client: NewApiClient,
     key: string,
   ): Promise<string | undefined> {
-    const mine = this.next[key];
-    if (mine === undefined) return undefined;
-    const loaded = this.before[key];
     const live = (await client.getOptions([key]))[key];
-    if (live === undefined || live === loaded) return mine;
+    if (key !== "AutoGroups") return this.replayOnto(key, live, {});
+    // GroupRatio flushes first, so this read already holds both runs' groups.
+    const ratio = (await client.getOptions(["GroupRatio"]))["GroupRatio"];
+    return this.replayOnto(key, live, parseJsonObject(ratio));
+  }
+
+  // Settling compares ModelRatio before and after. Against the picture loaded at the
+  // start, a base another run moved meanwhile looked like this run's own move, and the
+  // rescale put that run's fresh group ratios back to the old sell price.
+  private async catchUp(client: NewApiClient): Promise<void> {
+    const live = await client.getOptions([...MANAGED_OPTION_KEYS]);
+    const ratio = parseJsonObject(
+      this.replayOnto("GroupRatio", live["GroupRatio"], {}),
+    );
+    for (const key of MANAGED_OPTION_KEYS) {
+      if (live[key] === undefined) continue;
+      this.next[key] = this.replayOnto(key, live[key], ratio);
+      this.before[key] = live[key];
+    }
+  }
+
+  private replayOnto(
+    key: string,
+    live: string | undefined,
+    ratio: Record<string, unknown>,
+  ): string | undefined {
+    const mine = this.next[key];
+    const loaded = this.before[key];
+    if (mine === undefined || live === undefined || live === loaded)
+      return mine;
+    if (mine === loaded) return live;
     if (key === "AutoGroups") {
       const was = new Set(parseJsonStringArray(loaded));
       const now = parseJsonStringArray(mine);
       const kept = new Set(now);
       const merged = parseJsonStringArray(live).filter(
         (g) => !was.has(g) || kept.has(g),
-      );
-      // GroupRatio flushes first, so this read already holds both runs' groups.
-      const ratio = parseJsonObject(
-        (await client.getOptions(["GroupRatio"]))["GroupRatio"],
       );
       return JSON.stringify(
         this.sortedAuto([...merged, ...now.filter((g) => !was.has(g))], ratio),
