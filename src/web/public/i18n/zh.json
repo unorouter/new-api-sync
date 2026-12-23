@@ -290,7 +290,8 @@
       "COSTS_BREAKDOWN": "拆分某个提供方（a7 或 newapi 中转站）的探测花费，按判定、模型、商家和通道",
       "COSTS_DAY": "--breakdown 使用的 UTC 日期，例如 2026-11-29（默认昨天）；探测 ID 保留 7 天",
       "COSTS_TOP": "拆分中每个列表显示的行数",
-      "DECIDE_WHY": "只解释这些通道（按通道名匹配，支持通配符）"
+      "DECIDE_WHY": "只解释这些通道（按通道名匹配，支持通配符）",
+      "DECIDE_PRICES": "同时读取各中转站的当前价格，并列出利润低于要求的在售通道"
     },
     "STATUS": {
       "UI_RUNNING": "new-api-sync 界面运行于 http://localhost:{port}"
@@ -812,7 +813,10 @@
       "NO_REASON": "无",
       "STATUS_LIVE": "在售",
       "STATUS_OFF": "关闭",
-      "STATUS_REST": "休息中"
+      "STATUS_REST": "休息中",
+      "PRICES_SUMMARY": "已将 {n} 条付费通道与供应商当前价格对比，{below} 条利润低于要求",
+      "PRICES_LINE": "  {lane} 利润 {earns} 倍，要求 {margin} 倍",
+      "PRICES_NO_COST": "{n} 条在售通道目前在供应商处没有价格：{lanes}"
     }
   }
 }

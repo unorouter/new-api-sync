@@ -27,7 +27,7 @@ const OPTION_KEYS = [
   "UserUsableGroups",
 ];
 
-interface TargetState {
+export interface TargetState {
   channels: Channel[];
   byModel: Map<string, Channel[]>;
   groupRatio: Record<string, number>;
@@ -98,7 +98,7 @@ function groupSet(raw: string | undefined): Set<string> {
   return new Set();
 }
 
-async function loadTarget(config: RuntimeConfig): Promise<TargetState> {
+export async function loadTarget(config: RuntimeConfig): Promise<TargetState> {
   const client = new NewApiClient(config.target, "target");
   const [channels, options] = await Promise.all([
     client.listChannels(),
@@ -124,7 +124,7 @@ async function loadTarget(config: RuntimeConfig): Promise<TargetState> {
 }
 
 /** What the gateway bills for `model` on `ch`: the cheapest of its groups. */
-function sellPrice(
+export function sellPrice(
   target: TargetState,
   ch: Channel,
   model: string,

@@ -61,7 +61,10 @@ function filterNames(
   return [...published, ...upstream.map((m) => m.replace(/@s\d+c\d+$/, ""))];
 }
 
-function factsOf(channel: Channel, provider: AnyProviderConfig): LaneFacts {
+export function factsOf(
+  channel: Channel,
+  provider: AnyProviderConfig,
+): LaneFacts {
   const published = parseModelList(channel.models).filter(
     (m) => !isRoutingOnlyAlias(m),
   );
@@ -75,6 +78,7 @@ function factsOf(channel: Channel, provider: AnyProviderConfig): LaneFacts {
   return {
     provider: provider.name,
     models: filterNames(provider.type, published, upstream),
+    published,
     group: remark.endsWith(suffix) ? remark.slice(0, -suffix.length) : remark,
   };
 }
@@ -129,15 +133,25 @@ function decideLane(
   rules: Rule[],
 ): LaneDecision {
   const lane = factsOf(channel, provider);
-  const applies = (rule: Rule): boolean =>
-    rule.legacyBlock === undefined
-      ? matches(rule.match, lane)
-      : legacyBlocks(rule.legacyBlock, lane, provider);
-  const verdict = rules.find((r) => r.block !== undefined && applies(r));
-  const margin = rules.find((r) => r.margin !== undefined && applies(r));
+  const names = [...new Set([...lane.published, ...lane.models])];
+  const verdict = rules.find(
+    (r) =>
+      r.block !== undefined &&
+      (r.legacyBlock === undefined
+        ? matches(r.match, lane, names)
+        : legacyBlocks(r.legacyBlock, lane, provider)),
+  );
+  const margin = rules.find(
+    (r) => r.margin !== undefined && matches(r.match, lane, lane.published),
+  );
   const wanted = getEnabledModelGlobs(provider.enabledModels);
+  // OpenRouter's enabledModels names paid ids only, its free models all pass.
+  const freeOnOpenRouter =
+    provider.type === "openrouter" &&
+    lane.published.every((m) => m.endsWith(":free"));
   const unwanted =
     !verdict &&
+    !freeOnOpenRouter &&
     Boolean(wanted?.length) &&
     !lane.models.some((m) => matchesAnyPattern(m, wanted ?? []));
   return {

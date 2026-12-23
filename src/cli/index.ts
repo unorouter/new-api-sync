@@ -10,7 +10,7 @@ import { NewApiClient } from "@core/vendors/newapi/client";
 import { fetchAllPricingSources } from "@core/pricing/resolver";
 import { resolveCanonicalByVote } from "@core/pricing/vote";
 import { checkBalances, printBalanceSummary } from "@core/sync/balance";
-import { runCatalog } from "@core/sync/catalog/run";
+import { loadTarget, runCatalog } from "@core/sync/catalog/run";
 import { printReconcileSummary, runReconcile } from "@core/sync/reconcile/run";
 import { buildCostReport, printCostReport } from "@core/sync/costs/report";
 import {
@@ -40,6 +40,7 @@ import {
 import { sourceOfFor } from "@core/testing/fingerprint-source";
 import { VerdictStore } from "@core/infra/verdict-store";
 import { blacklistReasons, compileRules } from "@core/decide/rules";
+import { checkPrices, printPriceReport } from "@core/decide/prices";
 import { decide, printDecideReport } from "@core/decide/run";
 import { loadVerdictCache } from "@core/testing/verdict-cache";
 import {
@@ -385,20 +386,22 @@ program
   .description(t("CLI.COMMAND.DECIDE_DESC"))
   .option("-c, --config <path>", t("CLI.OPTION.CONFIG_PATH"))
   .option("--why <lane>", t("CLI.OPTION.DECIDE_WHY"))
+  .option("--prices", t("CLI.OPTION.DECIDE_PRICES"))
   .option("--json", t("CLI.OPTION.RECONCILE_JSON"))
   .option("-v, --verbose", t("CLI.OPTION.VERBOSE"))
   .action(
     async (options: {
       config?: string;
       why?: string;
+      prices?: boolean;
       json?: boolean;
       verbose?: boolean;
     }) => {
       if (options.verbose) consola.level = 4;
       const config = await loadConfig(options.config);
       const text = await Bun.file(options.config ?? "config.yml").text();
-      const [channels] = await Promise.all([
-        new NewApiClient(config.target, "target").listChannels(),
+      const [target] = await Promise.all([
+        loadTarget(config),
         loadVerdictCache(
           config.verdictStore
             ? new VerdictStore(config.verdictStore)
@@ -407,11 +410,18 @@ program
       ]);
       const report = decide(
         config,
-        channels,
+        target.channels,
         compileRules(config, blacklistReasons(text)),
       );
-      if (options.json) console.log(JSON.stringify(report, null, 2));
-      else printDecideReport(report, options.why);
+      const prices = options.prices
+        ? await checkPrices(config, target, report)
+        : undefined;
+      if (options.json)
+        console.log(JSON.stringify({ ...report, prices }, null, 2));
+      else {
+        printDecideReport(report, options.why);
+        if (prices) printPriceReport(prices);
+      }
     },
   );
 

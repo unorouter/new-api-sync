@@ -80,6 +80,8 @@ export interface CatalogRow {
   state: string;
   /** Exact channel name a run would emit; unset where the tag and model identify the lane. */
   channelName?: string;
+  /** The endpoint tag an OpenRouter lane pins. */
+  hostTag?: string;
 }
 
 export interface ProviderCatalog {
@@ -407,6 +409,7 @@ async function openRouterRows(
           inPerM: host.prompt * 1_000_000,
           outPerM: host.completion * 1_000_000,
         },
+        hostTag: host.tag,
         state,
       });
   }

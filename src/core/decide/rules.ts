@@ -98,17 +98,23 @@ export interface LaneFacts {
   provider: string;
   /** Names the provider's filters see: upstream ids, or the published name on marketplaces. */
   models: string[];
+  /** Names the lane is sold under. */
+  published: string[];
   /** Upstream group, seller or pool label. */
   group: string;
 }
 
-export function matches(match: RuleMatch, lane: LaneFacts): boolean {
+export function matches(
+  match: RuleMatch,
+  lane: LaneFacts,
+  names: string[],
+): boolean {
   return (
     (match.provider === undefined ||
       matchesAnyPattern(lane.provider, [match.provider])) &&
     (match.group === undefined ||
       matchesAnyPattern(lane.group, [match.group])) &&
     (match.model === undefined ||
-      lane.models.some((m) => matchesAnyPattern(m, [match.model ?? ""])))
+      names.some((m) => matchesAnyPattern(m, [match.model ?? ""])))
   );
 }

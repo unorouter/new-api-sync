@@ -290,7 +290,8 @@
       "COSTS_BREAKDOWN": "split one provider's probe spend (a7 or a newapi relay) by verdict, model, seller and lane",
       "COSTS_DAY": "UTC day for --breakdown, e.g. 2026-11-29 (default yesterday); probe ids are kept 7 days",
       "COSTS_TOP": "rows per list in the breakdown",
-      "DECIDE_WHY": "explain these lanes only (glob on the lane name)"
+      "DECIDE_WHY": "explain these lanes only (glob on the lane name)",
+      "DECIDE_PRICES": "also fetch every relay's current prices and list the live lanes that earn less than their margin"
     },
     "STATUS": {
       "UI_RUNNING": "new-api-sync UI running at http://localhost:{port}"
@@ -812,7 +813,10 @@
       "NO_REASON": "none",
       "STATUS_LIVE": "live",
       "STATUS_OFF": "off",
-      "STATUS_REST": "resting"
+      "STATUS_REST": "resting",
+      "PRICES_SUMMARY": "{n} paid lanes compared with the provider's current price, {below} earn less than you want",
+      "PRICES_LINE": "  {lane} earns {earns}x, wanted {margin}x",
+      "PRICES_NO_COST": "{n} live lanes have no price at their provider right now: {lanes}"
     }
   }
 }
