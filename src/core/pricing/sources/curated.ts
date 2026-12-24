@@ -4784,6 +4784,17 @@ const CURATED: Record<string, SourceMetadata> = {
     contextWindow: 1_048_576,
     series: "GLM",
   },
+  // Kimi K3.2 Flash (platform.kimi.ai/docs/guide/kimi-k3-2-flash-quickstart)
+  "kimi-k3.2-flash": {
+    releaseDate: iso("2026-12-22"),
+    contextWindow: 1_048_576,
+    series: "Kimi",
+    isReasoning: true,
+    supportsTools: true,
+    supportsVision: true,
+    description:
+      "Kimi K3.2 Flash is Moonshot AI's first Flash model, built for speed and low cost on everyday, high-volume work. It takes images and video, supports tool calling and adjustable reasoning effort, and has a 1M-token context window.",
+  },
 };
 
 // A maker's own rate card, checked by hand, for models where the sources agree on a
@@ -4800,7 +4811,18 @@ const GLM_5_3_LIST: BaseModelPricing = {
   source: "curated",
   sourceKey: "zai/glm-5.3",
 };
+// platform.kimi.ai/docs/guide/kimi-k3-2-flash-quickstart, 2026-12-23: $0.30 in, $0.006
+// cached, $1.20 out. No price source lists it yet, and the fuzzy match took kimi-k3's $3.
+const KIMI_K3_2_FLASH_LIST: BaseModelPricing = {
+  modelRatio: 0.15,
+  completionRatio: 4,
+  cacheRatio: 0.02,
+  createCacheRatio: 1,
+  source: "curated",
+  sourceKey: "moonshotai/kimi-k3.2-flash",
+};
 export const CURATED_PRICING: Record<string, BaseModelPricing> = {
+  "kimi-k3.2-flash": KIMI_K3_2_FLASH_LIST,
   "glm-5.3": GLM_5_3_LIST,
   "or-glm-5.3": GLM_5_3_LIST,
 };
