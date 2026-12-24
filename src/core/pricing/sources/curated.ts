@@ -4170,9 +4170,28 @@ const CURATED: Record<string, SourceMetadata> = {
     isReasoning: true,
     supportsTools: true,
   },
+  // AI Singapore Qwen-SEA-LION v5 (dates from the "Initial release" commits on Hugging Face)
+  "qwen-sea-lion-v5-27b": {
+    releaseDate: iso("2026-11-18"),
+    contextWindow: 262_144,
+    series: "Qwen",
+    isReasoning: true,
+    maxInputTokens: 262_144,
+    description:
+      "Qwen-SEA-LION-v5-27B is a 27B reasoning model from AI Singapore, post trained from Qwen3.8-27B in English and Southeast Asian languages including Indonesian, Thai, Vietnamese, Filipino, Malay, Burmese and Tamil. It thinks before answering by default and supports tool calling.",
+  },
+  "qwen-sea-lion-v5-397b-a17b-plus-nvfp4": {
+    releaseDate: iso("2026-11-18"),
+    contextWindow: 262_144,
+    series: "Qwen",
+    isReasoning: true,
+    maxInputTokens: 262_144,
+    description:
+      "Qwen-SEA-LION-v5-397B-A17B-Plus is AI Singapore's largest SEA-LION v5 model, a Mixture-of-Experts model post trained from Qwen3.5-397B-A17B in English and Southeast Asian languages. It thinks before answering by default and supports tool calling. This is the NVFP4 quantized version.",
+  },
   // AI Singapore Qwen-SEA-LION v4.5 27B (Qwen3.6-based, 262K, reasoning)
   "qwen-sea-lion-v4.5-27b-it": {
-    releaseDate: iso("2026-02-01"),
+    releaseDate: iso("2026-05-14"),
     contextWindow: 262_144,
     series: "Qwen",
     isReasoning: true,
