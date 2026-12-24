@@ -19,6 +19,18 @@ const iso = (d: string) => `${d}T00:00:00.000Z`;
 // these fields win over ALL sources. Keyed by BARE name. Use ONLY when a live
 // source is factually wrong and verified against the official model card.
 export const CURATED_OVERRIDE: Record<string, SourceMetadata> = {
+  // Kimi K3.2 Flash (platform.kimi.ai/docs/guide/kimi-k3-2-flash-quickstart).
+  // OpenRouter does not list it yet and the fuzzy match gave it kimi-k3's text.
+  "kimi-k3.2-flash": {
+    releaseDate: iso("2026-12-22"),
+    contextWindow: 1_048_576,
+    series: "Kimi",
+    isReasoning: true,
+    supportsTools: true,
+    supportsVision: true,
+    description:
+      "Kimi K3.2 Flash is Moonshot AI's first Flash model, built for speed and low cost on everyday, high-volume work. It takes images and video, supports tool calling and adjustable reasoning effort, and has a 1M-token context window.",
+  },
   // OpenRouter files Particle under series "Other".
   "particle-1": { series: "Particle" },
   // Baidu ERNIE. No live source carries these at all, so without an entry the models
@@ -4783,17 +4795,6 @@ const CURATED: Record<string, SourceMetadata> = {
     releaseDate: iso("2026-08-26"),
     contextWindow: 1_048_576,
     series: "GLM",
-  },
-  // Kimi K3.2 Flash (platform.kimi.ai/docs/guide/kimi-k3-2-flash-quickstart)
-  "kimi-k3.2-flash": {
-    releaseDate: iso("2026-12-22"),
-    contextWindow: 1_048_576,
-    series: "Kimi",
-    isReasoning: true,
-    supportsTools: true,
-    supportsVision: true,
-    description:
-      "Kimi K3.2 Flash is Moonshot AI's first Flash model, built for speed and low cost on everyday, high-volume work. It takes images and video, supports tool calling and adjustable reasoning effort, and has a 1M-token context window.",
   },
 };
 
