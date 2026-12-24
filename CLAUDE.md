@@ -231,6 +231,9 @@ The tokenizer probe (lm-detector's, a note in `ai-model-verifier`) rides the sam
 claim check land in the observe log's `reports.tokenizerProbe`. It reads multiplied usage as an unlisted tokenizer,
 so it never replaces `tokenizer-family`.
 
+Claude lanes are also asked outright whether they are Kiro (`testing/kiro-probe.ts`) on every ladder run. Such a backend
+names Anthropic and the requested model, so the identity probes pass it. A note until it has never flagged real Claude.
+
 GPT lanes also sit `checkNumbers` (`testing/number-check.ts`) with the weekly battery: lm-detector's number
 fingerprint once bare and in three separate long conversations, because a reseller can swap the model only past a
 prompt length and only for some requests. Two mismatched sets on one lane fail it, exactly one buys three more long

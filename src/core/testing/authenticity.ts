@@ -46,6 +46,7 @@ import {
   probeGeminiSource,
   type GeminiSourceSample,
 } from "./gemini-source-probe";
+import { probeKiro } from "./kiro-probe";
 import { checkNumbers } from "./number-check";
 import { recordReplyCost } from "./probe-cost";
 import { recordProbeRequestId } from "./probe-ids";
@@ -573,15 +574,26 @@ export async function runAuthenticity(
   const caught = first.findings.some(
     (f) => f.severity === "fail" && judging(f),
   );
-  const [later, numbers] = await Promise.all([
+  const [later, numbers, kiro] = await Promise.all([
     ask(caught ? [] : only.filter((r) => LATER.has(r))),
     battery && !caught && opts.maker === "openai" && opts.wire === "openai"
       ? checkNumbers(lane).catch(() => [])
       : [],
+    opts.ladder &&
+    !caught &&
+    opts.maker === "anthropic" &&
+    opts.wire !== "gemini"
+      ? probeKiro(lane).catch(() => null)
+      : null,
   ]);
   const run: RuleRun = {
     probes: first.probes,
-    findings: [...first.findings, ...later.findings, ...numbers],
+    findings: [
+      ...first.findings,
+      ...later.findings,
+      ...numbers,
+      ...(kiro ? [kiro] : []),
+    ],
     reports: { ...first.reports, ...later.reports },
   };
   // A billing note, never authenticity: relays rotating account pools miss caches
