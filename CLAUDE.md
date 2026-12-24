@@ -234,6 +234,12 @@ so it never replaces `tokenizer-family`.
 Claude lanes are also asked outright whether they are Kiro (`testing/kiro-probe.ts`) on every ladder run. Such a backend
 names Anthropic and the requested model, so the identity probes pass it. A note until it has never flagged real Claude.
 
+Gemini lanes are checked for GPT behind the name (`testing/gemini-gpt-check.ts`) from requests the ladder sends anyway.
+Token counts that are not Gemini's, `resp_` reply ids, a mix of id formats and a hidden prompt are the signs, and two
+of them flag the lane.
+`tokenizer-family` alone passes such a lane because honest relays estimate usage with GPT's vocabulary. A note until it
+has never flagged real Gemini.
+
 GPT lanes also sit `checkNumbers` (`testing/number-check.ts`) with the weekly battery: lm-detector's number
 fingerprint once bare and in three separate long conversations, because a reseller can swap the model only past a
 prompt length and only for some requests. Two mismatched sets on one lane fail it, exactly one buys three more long

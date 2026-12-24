@@ -46,6 +46,7 @@ import {
   probeGeminiSource,
   type GeminiSourceSample,
 } from "./gemini-source-probe";
+import { judgeGptBehindGemini } from "./gemini-gpt-check";
 import { probeKiro } from "./kiro-probe";
 import { checkNumbers } from "./number-check";
 import { recordReplyCost } from "./probe-cost";
@@ -291,6 +292,7 @@ function promptKey(body: unknown): string {
 const verifierTransport =
   (
     replies: ReplyMetaQueue,
+    replyIds: string[],
     extraHeaders?: Record<string, string>,
   ): TransportFn =>
   async (args) => {
@@ -325,6 +327,8 @@ const verifierTransport =
       } catch {
         data = null;
       }
+      const replyId = Reflect.get(Object(data), "id");
+      if (typeof replyId === "string") replyIds.push(replyId);
       return {
         status: res.status,
         data,
@@ -530,6 +534,7 @@ export async function runAuthenticity(
   ];
   if (only.length === 0) return { authentic: null };
   const replies: ReplyMetaQueue = new Map();
+  const replyIds: string[] = [];
   const lane = {
     vendor: opts.wire,
     baseUrl: opts.baseUrl,
@@ -537,7 +542,7 @@ export async function runAuthenticity(
     model: opts.model,
     mode: "server" as const,
     timeoutMs: opts.timeoutMs,
-    transport: verifierTransport(replies, opts.extraHeaders),
+    transport: verifierTransport(replies, replyIds, opts.extraHeaders),
     ...(opts.extraBody ? { bodyExtras: opts.extraBody } : {}),
     onProbe: probeLog(opts.logKey, replies),
   };
@@ -596,6 +601,20 @@ export async function runAuthenticity(
     ],
     reports: { ...first.reports, ...later.reports },
   };
+  // The hidden prompt is measured once a day, so other runs read the last result.
+  const promptFinding = run.findings.find((f) => f.rule === "system-prompt");
+  const promptState = promptFinding
+    ? systemStateOf(promptFinding.data)
+    : known?.prefixProbe?.state;
+  const gptBehindGemini =
+    opts.ladder && opts.maker === "google" && opts.wire === "openai"
+      ? judgeGptBehindGemini(
+          run.reports.tokenizerFamily?.state,
+          replyIds,
+          promptState === "injected-preamble",
+        )
+      : null;
+  if (gptBehindGemini) run.findings.push(gptBehindGemini);
   // A billing note, never authenticity: relays rotating account pools miss caches
   // and report odd cache numbers routinely, which says nothing about the model.
   const cacheProbe =
