@@ -271,11 +271,13 @@ export function knowsModel(resolved: ResolvedMetadata): boolean {
   );
 }
 
-/** The description config.yml sets for a model; beats every source, however long theirs is. */
+/** The description config.yml or CURATED_OVERRIDE sets for a model; beats every source, however long theirs is. */
 export function configuredDescription(modelName: string): string | undefined {
+  const bare = toBareName(modelName);
   return (
     metadataOverrides[modelName]?.description ??
-    metadataOverrides[toBareName(modelName)]?.description
+    metadataOverrides[bare]?.description ??
+    CURATED_OVERRIDE[bare]?.description
   );
 }
 
