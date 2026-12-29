@@ -33,6 +33,7 @@ import {
   recordReasoning,
   recordTestVerdict,
   recordTokenizerDelta,
+  storedTokenizerDelta,
   isUsageCheckDue,
   recordObservation,
   recordUsageCheck,
@@ -931,10 +932,11 @@ async function testModels(opts: {
           const fp = first.fingerprint;
           let drift = false;
           if (fp && fp.state === "measured" && fp.delta !== null) {
-            drift = fingerprintDrifted(cached?.tokenizerDelta, fp);
+            const prior = storedTokenizerDelta(cached);
+            drift = fingerprintDrifted(prior, fp);
             if (drift)
               consola.warn(
-                `[${prefix}] ${model}: ${t("CORE.TESTER.TOKENIZER_DRIFT", { from: cached?.tokenizerDelta ?? 0, to: fp.delta })}`,
+                `[${prefix}] ${model}: ${t("CORE.TESTER.TOKENIZER_DRIFT", { from: prior ?? 0, to: fp.delta })}`,
               );
             recordTokenizerDelta(blacklistKey, fp.delta);
           }

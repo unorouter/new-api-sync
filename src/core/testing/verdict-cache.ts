@@ -7,6 +7,7 @@ import { join } from "path";
 import { t } from "@server/i18n";
 import type { VerdictStore } from "@core/infra/verdict-store";
 import { hostOf } from "@core/infra/concurrency";
+import { TOKEN_TEXT_VERSION } from "ai-model-verifier/rules";
 
 // ONE verdict file for every model+group pair: general test verdicts
 // (http/stream/tool) AND claude authenticity. Key: `${provider}|${model}` (same
@@ -27,6 +28,8 @@ export interface VerdictEntry {
   // Input-token delta for the verifier's fixed text, deterministic per lane;
   // a change between probes means the backend changed whatever the reply says.
   tokenizerDelta?: number;
+  // Which fixed text the delta was measured on, deltas of two texts never match.
+  tokenizerText?: number;
   // Timestamp of the last pass. A pass expires (AUTHENTICITY_PASS_TTL_HOURS)
   // because a merchant swaps its backend after the probe (a7 383 went from opus
   // to haiku 20 hours after a clean probe).
@@ -835,16 +838,25 @@ export function recordUsageCheck(key: string): void {
   persist();
 }
 
+export const storedTokenizerDelta = (
+  entry: VerdictEntry | undefined,
+): number | undefined =>
+  entry?.tokenizerText === TOKEN_TEXT_VERSION
+    ? entry.tokenizerDelta
+    : undefined;
+
 export function recordTokenizerDelta(key: string, delta: number): void {
   const entry: VerdictEntry = cache.get(key) ?? { key, since: today() };
+  const prior = storedTokenizerDelta(entry);
   // A moved delta is a new backend: its reasoning was never measured either
   // (a7:4664 glm-5.3 kept a stale "visible" from the old backend and served
   // with no reasoning at all).
-  if (entry.tokenizerDelta !== undefined && entry.tokenizerDelta !== delta) {
+  if (prior !== undefined && prior !== delta) {
     delete entry.passStreak;
     delete entry.reasoning;
   }
   entry.tokenizerDelta = delta;
+  entry.tokenizerText = TOKEN_TEXT_VERSION;
   cache.set(key, entry);
   persist();
 }
