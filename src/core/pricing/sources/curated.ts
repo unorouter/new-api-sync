@@ -31,6 +31,21 @@ export const CURATED_OVERRIDE: Record<string, SourceMetadata> = {
     description:
       "Kimi K3.2 Flash is Moonshot AI's first Flash model, built for speed and low cost on everyday, high-volume work. It takes images and video, supports tool calling and adjustable reasoning effort, and has a 1M-token context window.",
   },
+  // A chat finetune the fuzzy match gave the stock Gemma 4 31B figures. 31.5k prompt tokens were
+  // answered and an image was refused (measured 2026-12-31), the maker publishes no limit.
+  "gemma-4-31b-humanlike-chat": {
+    contextWindow: 32_000,
+    maxInputTokens: 32_000,
+    maxOutputTokens: 4_096,
+    series: "Gemma",
+    isReasoning: false,
+    supportsTools: true,
+    supportsVision: false,
+    inputModalities: ["text"],
+    outputModalities: ["text"],
+    description:
+      "A chat finetune of Gemma 4 31B that writes short, casual messages like a person. Made for small talk and roleplay. Long chats can take a minute to answer.",
+  },
   // OpenRouter files Particle under series "Other".
   "particle-1": { series: "Particle" },
   // Baidu ERNIE. No live source carries these at all, so without an entry the models
@@ -1580,6 +1595,33 @@ const CURATED: Record<string, SourceMetadata> = {
     series: "Claude",
     supportsTools: true,
     supportsVision: true,
+  },
+  // Released 2026-12-14, context from the maker's model list.
+  "sensenova-6.9-flash": {
+    releaseDate: iso("2026-12-14"),
+    contextWindow: 1_048_576,
+    maxInputTokens: 1_048_576,
+    series: "SenseNova",
+    isReasoning: true,
+    supportsVision: true,
+    supportsTools: true,
+    inputModalities: ["text", "image"],
+    outputModalities: ["text"],
+  },
+  // KRAFTON (raon.krafton.ai/en/docs/models), text only.
+  "raon-1-mini": {
+    releaseDate: iso("2026-11-24"),
+    contextWindow: 262_144,
+    maxInputTokens: 262_144,
+    huggingFaceId: "KRAFTON/Raon-1-mini",
+    series: "Raon",
+    isReasoning: true,
+    supportsVision: false,
+    supportsTools: true,
+    inputModalities: ["text"],
+    outputModalities: ["text"],
+    description:
+      "Raon-1 mini is KRAFTON's open 30B mixture of experts model for Korean and English chat, instruction following and tool use, with a 262K context window.",
   },
   "sensenova-6.8-flash-lite": {
     releaseDate: iso("2026-08-11"),

@@ -73,6 +73,7 @@ export const VENDOR_MATCHERS: Record<string, VendorMatcher> = {
   reflection: { modelPatterns: ["beam-1","beam"], strongPatterns: ["beam-1"], nameAliases: ["reflection","reflection ai"], displayName: "Reflection AI" },
   teleai: { modelPatterns: ["xing4","telechat"], strongPatterns: ["xing4","telechat"], nameAliases: ["teleai","xingchen","xingchen-agi","天翼"], displayName: "TeleAI" },
   voltropy: { modelPatterns: ["vast-10m","vast-"], strongPatterns: ["vast-10m"], nameAliases: ["voltropy"], displayName: "Voltropy" },
+  krafton: { modelPatterns: ["raon-"], strongPatterns: ["raon-"], nameAliases: ["krafton"], displayName: "KRAFTON" },
   sensenova: { modelPatterns: ["sensechat","sensenova","sense-"], strongPatterns: ["sensechat","sensenova"], nameAliases: ["sensenova","sensetime","商汤"], displayName: "SenseNova", icon: "SenseNova" },
   voidai: { modelPatterns: ["umbra"], strongPatterns: ["umbra"], nameAliases: ["voidai","void ai"], displayName: "VoidAI" },
   zanity: { modelPatterns: ["zanity-rp","zanity"], strongPatterns: ["zanity-rp"], nameAliases: ["zanity"], displayName: "Zanity" },
