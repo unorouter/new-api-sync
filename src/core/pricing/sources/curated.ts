@@ -1608,6 +1608,18 @@ const CURATED: Record<string, SourceMetadata> = {
     inputModalities: ["text", "image"],
     outputModalities: ["text"],
   },
+  "solar-mini-4.5": {
+    releaseDate: iso("2026-11-24"),
+    contextWindow: 524_288,
+    series: "Solar",
+    isReasoning: true,
+    supportsVision: false,
+    supportsTools: true,
+    description:
+      "Solar Mini 4.5 is Upstage's compact language model, a mixture of experts with 34B parameters of which 3B are active. It reads up to 524K tokens and is built for fast coding, tool calling, reasoning and structured output.",
+    inputModalities: ["text"],
+    outputModalities: ["text"],
+  },
   // KRAFTON (raon.krafton.ai/en/docs/models), text only.
   "raon-1-mini": {
     releaseDate: iso("2026-11-24"),
