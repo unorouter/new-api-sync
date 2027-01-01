@@ -31,6 +31,10 @@ export const CURATED_OVERRIDE: Record<string, SourceMetadata> = {
     description:
       "Kimi K3.2 Flash is Moonshot AI's first Flash model, built for speed and low cost on everyday, high-volume work. It takes images and video, supports tool calling and adjustable reasoning effort, and has a 1M-token context window.",
   },
+  "solar-mini-4.5": {
+    description:
+      "Solar Mini 4.5 is Upstage's compact language model, a mixture of experts with 34B parameters of which 3B are active. It reads up to 524K tokens and is built for fast coding, tool calling, reasoning and structured output.",
+  },
   // A chat finetune the fuzzy match gave the stock Gemma 4 31B figures. 31.5k prompt tokens were
   // answered and an image was refused (measured 2026-12-31), the maker publishes no limit.
   "gemma-4-31b-humanlike-chat": {
@@ -1615,8 +1619,6 @@ const CURATED: Record<string, SourceMetadata> = {
     isReasoning: true,
     supportsVision: false,
     supportsTools: true,
-    description:
-      "Solar Mini 4.5 is Upstage's compact language model, a mixture of experts with 34B parameters of which 3B are active. It reads up to 524K tokens and is built for fast coding, tool calling, reasoning and structured output.",
     inputModalities: ["text"],
     outputModalities: ["text"],
   },
