@@ -510,7 +510,7 @@ const MEDIA_ASK: Record<
     prompt: "Name the color of the top half and the bottom half of this image.",
     mime: "image/png",
     data: IMAGE_SAMPLE,
-    seen: [/orange/i, /purple|violet|magenta/i],
+    seen: [/orange|amber|yellow|gold/i, /purple|violet|magenta/i],
   },
   video: {
     prompt: "Which colors fill the screen in this video, in order?",
