@@ -4,9 +4,10 @@ import type { PricingSource } from "@core/pricing/sources/types";
 import type { ModelCapabilityHint } from "@core/testing/runner";
 
 /**
- * Build per-model `{ supportsTools, isReasoning }` hints from the pricing
+ * Build per-model capability hints from the pricing
  * sources. The hints flow into the test runner so reasoning-only and
- * tools-unsupported models don't get false-failed by the tool-call probe.
+ * tools-unsupported models don't get false-failed by the tool-call probe, and
+ * only models sold as reading images or video are asked to read one.
  *
  * Each vendor maps its upstream name to an "exposed" name (the one written
  * to new-api) before looking up metadata. Most vendors lowercase the exposed
@@ -27,10 +28,17 @@ export function buildCapabilityMap(
       ctx.pricingSources,
       ctx.reverseMapping,
     );
-    if (md.supportsTools !== undefined || md.isReasoning !== undefined) {
+    if (
+      md.supportsTools !== undefined ||
+      md.isReasoning !== undefined ||
+      md.supportsVision ||
+      md.supportsVideo
+    ) {
       map.set(upstream, {
         supportsTools: md.supportsTools,
         isReasoning: md.isReasoning,
+        supportsVision: md.supportsVision,
+        supportsVideo: md.supportsVideo,
       });
     }
   }

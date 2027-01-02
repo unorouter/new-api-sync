@@ -231,6 +231,12 @@ The tokenizer probe (lm-detector's, a note in `ai-model-verifier`) rides the sam
 claim check land in the observe log's `reports.tokenizerProbe`. It reads multiplied usage as an unlisted tokenizer,
 so it never replaces `tokenizer-family`.
 
+Image and video lanes (`mediaProbe` in config.yml, `getMediaConfig`). A lane whose model the sources call able to read images or
+video gets a two color picture and a three color clip. The answer lands in the verdict cache (`media`) and in the channel's
+`capabilities.vision` and `.video`, which the gateway filters on for the newest turn. A name loses its Vision or Video label only when
+every live lane is proven blind. Lanes of our own text only adapters that the authenticity check rejects for estimated usage (gm, cfp)
+were marked by hand on 2027-01-02.
+
 Claude lanes are also asked outright whether they are Kiro (`testing/kiro-probe.ts`) on every ladder run. Such a backend
 names Anthropic and the requested model, so the identity probes pass it. A note until it has never flagged real Claude.
 

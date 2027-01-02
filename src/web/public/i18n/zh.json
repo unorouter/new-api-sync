@@ -626,6 +626,7 @@
       "REASONING_VISIBLE": "可见推理（{chars} 个字符，{tokens} 个推理 token）",
       "REASONING_CANNED": "推理为固定文本：两个无关问题返回相同的 {chars} 个字符“思考”，是占位内容而非真实推理",
       "REASONING_EFFORT_ONLY": "只有设置 reasoning_effort 才有推理（普通请求没有）",
+      "MEDIA_PROBE": "读取 {kind}：{result}（HTTP {status}）",
       "REASONING_NONE": "没有可见推理（{tokens} 个推理 token）",
       "REASONING_UNMEASURED": "推理探测未能测量（HTTP {status}）",
       "REASONING_REQUIRED_FAIL": "此处要求可见推理：判定为真实性失败，{hours} 小时后重新检测"

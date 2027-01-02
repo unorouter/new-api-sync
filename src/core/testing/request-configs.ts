@@ -1,3 +1,4 @@
+import { IMAGE_SAMPLE, VIDEO_SAMPLE } from "./media-samples";
 import { CHANNEL_TYPES } from "@core/catalog/constants/channel-types";
 import type {
   AnthropicResponse,
@@ -498,3 +499,117 @@ export const getAudioTestConfig = (opts: ModelRequestOpts): RequestConfig => {
     voice: "alloy",
   });
 };
+
+export type MediaKind = "vision" | "video";
+
+const MEDIA_ASK: Record<
+  MediaKind,
+  { prompt: string; mime: string; data: string; seen: RegExp[] }
+> = {
+  vision: {
+    prompt: "Name the color of the top half and the bottom half of this image.",
+    mime: "image/png",
+    data: IMAGE_SAMPLE,
+    seen: [/orange/i, /purple|violet|magenta/i],
+  },
+  video: {
+    prompt: "Which colors fill the screen in this video, in order?",
+    mime: "video/mp4",
+    data: VIDEO_SAMPLE,
+    seen: [/green/i, /purple|violet|magenta/i],
+  },
+};
+
+const replyText = (data: unknown): string => {
+  const d = data as {
+    choices?: Array<{ message?: { content?: unknown } }>;
+    content?: Array<{ text?: string }>;
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  };
+  const content = d.choices?.[0]?.message?.content;
+  if (typeof content === "string") return content;
+  return (d.content ?? d.candidates?.[0]?.content?.parts ?? [])
+    .map((p) => p.text ?? "")
+    .join(" ");
+};
+
+/** One request whose right answer needs the image or video to have arrived. */
+export function getMediaConfig(
+  opts: ModelRequestOpts,
+  kind: MediaKind,
+): (RequestConfig & { answered: (data: unknown) => boolean }) | null {
+  const { baseUrl, apiKey, model, channelType, useResponsesAPI } = opts;
+  if (useResponsesAPI) return null;
+  const ask = MEDIA_ASK[kind];
+  const isSuccess = (data: unknown) => {
+    const text = replyText(data);
+    return ask.seen.every((re) => re.test(text));
+  };
+  const answered = (data: unknown) => replyText(data).trim().length > 0;
+  if (channelType === CHANNEL_TYPES.ANTHROPIC) {
+    if (kind === "video") return null;
+    const source = { type: "base64", media_type: ask.mime, data: ask.data };
+    return {
+      url: `${baseUrl}/v1/messages`,
+      headers: jsonAnthropic(apiKey),
+      body: {
+        model,
+        max_tokens: PROBE_MAX_TOKENS,
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "image", source },
+              { type: "text", text: ask.prompt },
+            ],
+          },
+        ],
+      },
+      isSuccess,
+      answered,
+    };
+  }
+  if (channelType === CHANNEL_TYPES.GEMINI)
+    return {
+      url: `${baseUrl}/v1beta/models/${model}:generateContent?key=${apiKey}`,
+      headers: jsonOnly,
+      body: {
+        contents: [
+          {
+            parts: [
+              { inline_data: { mime_type: ask.mime, data: ask.data } },
+              { text: ask.prompt },
+            ],
+          },
+        ],
+        generationConfig: { maxOutputTokens: PROBE_MAX_TOKENS },
+      },
+      isSuccess,
+      answered,
+    };
+  const url = `data:${ask.mime};base64,${ask.data}`;
+  return {
+    url:
+      channelType === CHANNEL_TYPES.ZHIPU_V4
+        ? `${baseUrl}/api/paas/v4/chat/completions`
+        : `${baseUrl}/v1/chat/completions`,
+    headers: jsonBearer(apiKey),
+    body: {
+      model,
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: ask.prompt },
+            kind === "vision"
+              ? { type: "image_url", image_url: { url } }
+              : { type: "video_url", video_url: { url } },
+          ],
+        },
+      ],
+      ...tokenBudget(model, PROBE_MAX_TOKENS),
+    },
+    isSuccess,
+    answered,
+  };
+}

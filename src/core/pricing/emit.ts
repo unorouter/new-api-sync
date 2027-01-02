@@ -173,6 +173,10 @@ function buildSettingJson(tier: PricedTier): string | undefined {
     if (streaming !== undefined) capabilities.streaming = streaming;
     const http = summarize((d) => d.success);
     if (http !== undefined) capabilities.http = http;
+    const vision = summarize((d) => d.visionSuccess);
+    if (vision !== undefined) capabilities.vision = vision;
+    const video = summarize((d) => d.videoSuccess);
+    if (video !== undefined) capabilities.video = video;
     if (Object.keys(capabilities).length > 0)
       setting.capabilities = capabilities;
   }

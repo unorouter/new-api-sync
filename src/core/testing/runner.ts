@@ -29,7 +29,9 @@ import {
   isAuthenticityPassFresh,
   isTestFailFresh,
   isReasoningFresh,
+  isMediaFresh,
   isTestPassFresh,
+  recordMedia,
   recordReasoning,
   recordTestVerdict,
   recordTokenizerDelta,
@@ -56,6 +58,7 @@ import {
   getAudioTestConfig,
   getEmbeddingTestConfig,
   getImageTestConfig,
+  getMediaConfig,
   getRequestConfig,
   getStreamRequestConfig,
   getToolCallConfig,
@@ -248,6 +251,8 @@ function servedModel(r: TestExchange | null): string | null {
 export interface ModelCapabilityHint {
   supportsTools?: boolean;
   isReasoning?: boolean;
+  supportsVision?: boolean;
+  supportsVideo?: boolean;
 }
 
 const HTTP_CONFIG_BY_TYPE = {
@@ -278,6 +283,13 @@ export function isNothinkModel(provider: string, model: string): boolean {
     ...nothinkModels,
     ...(providerNothink[provider] ?? []),
   ]);
+}
+
+let mediaProbeExclude: string[] | undefined;
+
+/** From config.yml `mediaProbe`; absent, no lane is asked. */
+export function setMediaProbe(cfg?: { exclude?: string[] }): void {
+  mediaProbeExclude = cfg && (cfg.exclude ?? []);
 }
 
 export function setReasoningRequired(
@@ -764,6 +776,51 @@ async function testModels(opts: {
             ...(cacheFraud ? { cacheFraud } : {}),
           };
         };
+        const probeMedia = async (): Promise<
+          Pick<ModelTestDetail, "visionSuccess" | "videoSuccess">
+        > => {
+          const hint = opts.capabilities?.get(model);
+          if (
+            !isText ||
+            !mediaProbeExclude ||
+            matchesAnyPattern(prefix.split(/[:/]/)[0] ?? "", mediaProbeExclude)
+          )
+            return {};
+          for (const kind of ["vision", "video"] as const) {
+            if (
+              !(kind === "vision" ? hint?.supportsVision : hint?.supportsVideo)
+            )
+              continue;
+            if (isMediaFresh(blacklistKey, kind)) continue;
+            const base = getMediaConfig(reqOpts, kind);
+            if (!base) continue;
+            const cfg = withProbeBody(base);
+            const unclear = (r: TestExchange) =>
+              isTransientToolFailure(r) ||
+              [401, 402, 403].includes(r.status ?? 0) ||
+              (r.status === 200 && !base.answered(r.response));
+            // Asked twice before a lane counts as blind: a model can misname a color.
+            const result = await withRetry(
+              () => testRequest(cfg, laneTimeoutMs),
+              (r) => r.pass,
+              { attempts: 2, shouldRetry: (r) => r.status === 200 },
+            );
+            const seen = result.pass || (unclear(result) ? undefined : false);
+            recordMedia(blacklistKey, kind, seen);
+            consola.info(
+              `[${prefix}] ${model}: ${t("CORE.TESTER.MEDIA_PROBE", { kind, result: seen === undefined ? "?" : seen ? "ok" : "blind", status: result.status ?? "-" })}`,
+            );
+          }
+          const media = getVerdict(blacklistKey)?.media;
+          return {
+            ...(media?.vision?.seen !== undefined && {
+              visionSuccess: media.vision.seen,
+            }),
+            ...(media?.video?.seen !== undefined && {
+              videoSuccess: media.video.seen,
+            }),
+          };
+        };
         // "Cannot call tools" is asked again once the pass itself runs out.
         const cachedTool =
           cached &&
@@ -781,8 +838,9 @@ async function testModels(opts: {
           (!identityChecked || isAuthenticityPassFresh(cached, opts.baseUrl))
         ) {
           const reasoningFailed = failsReasoning(await probeReasoning());
-          return withNoThink(
-            mkDetail(
+          const media = reasoningFailed ? {} : await probeMedia();
+          return withNoThink({
+            ...mkDetail(
               model,
               opts.channelType,
               !reasoningFailed,
@@ -791,7 +849,8 @@ async function testModels(opts: {
               cachedTool ? cachedTool.parallel : null,
               false,
             ),
-          );
+            ...media,
+          });
         }
 
         const streamBase = isText ? getStreamRequestConfig(reqOpts) : null;
@@ -1020,8 +1079,9 @@ async function testModels(opts: {
           tool: toLog(toolResult, toolCallSuccess === true),
         });
 
-        return withNoThink(
-          mkDetail(
+        const media = finalSuccess ? await probeMedia() : {};
+        return withNoThink({
+          ...mkDetail(
             model,
             opts.channelType,
             finalSuccess,
@@ -1032,7 +1092,8 @@ async function testModels(opts: {
             httpResult.status,
             finalSuccess ? undefined : exchangeErrorText(httpResult),
           ),
-        );
+          ...media,
+        });
       }),
     ),
   );

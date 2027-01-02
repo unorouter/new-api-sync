@@ -185,6 +185,9 @@ export interface ModelTestDetail {
   streamSuccess: boolean | null;
   toolCallSuccess: boolean | null;
   toolParallel: boolean | null;
+  /** The lane saw a test image or clip; absent when it was not asked. */
+  visionSuccess?: boolean;
+  videoSuccess?: boolean;
   authenticityProbed: boolean;
   /** A model that always thinks, served here without any reasoning. */
   noThink?: boolean;

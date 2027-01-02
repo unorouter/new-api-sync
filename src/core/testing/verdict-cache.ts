@@ -7,6 +7,7 @@ import { join } from "path";
 import { t } from "@server/i18n";
 import type { VerdictStore } from "@core/infra/verdict-store";
 import { hostOf } from "@core/infra/concurrency";
+import type { MediaKind } from "./request-configs";
 import { TOKEN_TEXT_VERSION } from "ai-model-verifier/rules";
 
 // ONE verdict file for every model+group pair: general test verdicts
@@ -23,6 +24,9 @@ export interface VerdictEntry {
   streamSuccess?: boolean | null;
   toolCallSuccess?: boolean | null;
   toolParallel?: boolean | null;
+  // Whether a test image and a test clip reached the model. An ask without a
+  // clear answer only stamps `at`, so a busy lane is not asked on every run.
+  media?: Partial<Record<MediaKind, { seen?: boolean; at: string }>>;
   authenticity?: AuthenticityVerdict;
   authenticityReason?: string;
   // Input-token delta for the verifier's fixed text, deterministic per lane;
@@ -157,6 +161,8 @@ const stampOf = (e: VerdictEntry): string =>
     e.reasoning?.at ?? "",
     e.prefixProbe?.at ?? "",
     e.cacheProbe?.at ?? "",
+    e.media?.vision?.at ?? "",
+    e.media?.video?.at ?? "",
     e.since,
   ]
     .sort()
@@ -188,6 +194,11 @@ export function mergeVerdicts(
       (!winner.cacheProbe || loser.cacheProbe.at > winner.cacheProbe.at)
     )
       winner.cacheProbe = loser.cacheProbe;
+    for (const kind of ["vision", "video"] as const) {
+      const other = loser.media?.[kind];
+      if (other && other.at > (winner.media?.[kind]?.at ?? ""))
+        winner.media = { ...winner.media, [kind]: other };
+    }
     if (
       loser.authenticity === "fail" &&
       winner.authenticity !== "fail" &&
@@ -719,6 +730,47 @@ export function recordReasoning(
 ): void {
   const entry: VerdictEntry = cache.get(key) ?? { key, since: today() };
   entry.reasoning = { ...evidence, at: new Date().toISOString() };
+  cache.set(key, entry);
+  persist();
+}
+
+const MEDIA_SEEN_TTL_DAYS = 14;
+const MEDIA_BLIND_TTL_DAYS = 4;
+const MEDIA_UNCLEAR_TTL_DAYS = 0.5;
+
+export function isMediaFresh(key: string, kind: MediaKind): boolean {
+  const media = cache.get(key)?.media?.[kind];
+  if (!media) return false;
+  const days =
+    media.seen === undefined
+      ? MEDIA_UNCLEAR_TTL_DAYS
+      : media.seen
+        ? MEDIA_SEEN_TTL_DAYS
+        : MEDIA_BLIND_TTL_DAYS;
+  return Date.now() - Date.parse(media.at) < days * DAY_MS;
+}
+
+export function recordMedia(
+  key: string,
+  kind: MediaKind,
+  seen: boolean | undefined,
+): void {
+  const entry: VerdictEntry = cache.get(key) ?? { key, since: today() };
+  // An unclear ask keeps what an earlier one proved.
+  const known = seen ?? entry.media?.[kind]?.seen;
+  const at =
+    seen === undefined && known !== undefined
+      ? new Date(
+          Date.now() -
+            ((known ? MEDIA_SEEN_TTL_DAYS : MEDIA_BLIND_TTL_DAYS) -
+              MEDIA_UNCLEAR_TTL_DAYS) *
+              DAY_MS,
+        ).toISOString()
+      : new Date().toISOString();
+  entry.media = {
+    ...entry.media,
+    [kind]: { ...(known !== undefined && { seen: known }), at },
+  };
   cache.set(key, entry);
   persist();
 }

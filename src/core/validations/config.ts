@@ -437,6 +437,8 @@ export const ConfigSchema = T.Object({
   // ...) or `*` for every maker without its own entry. Absent: every rule
   // observes for every maker except anthropic. `[]` gives a maker's verdicts
   // authority.
+  // Ask every lane sold as reading images or video to read one. Absent, none is asked.
+  mediaProbe: Opt(T.Object({ exclude: Opt(T.Array(str)) })),
   authenticity: Opt(
     T.Object({
       observeOnly: Opt(T.Record(T.String(), T.Array(str))),

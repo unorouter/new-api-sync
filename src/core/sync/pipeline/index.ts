@@ -36,6 +36,7 @@ import {
 import {
   setProbeOverrides,
   setProviderNothink,
+  setMediaProbe,
   setReasoningRequired,
 } from "@core/testing/runner";
 import { setAnthropicReplyDenylist } from "@core/testing/request-configs";
@@ -65,6 +66,7 @@ import { buildBaseline } from "./baseline";
 import { resolveCanonicalRetail } from "./canonical";
 import {
   buildDesiredModels,
+  collectMediaEvidence,
   collectResponsesApiModels,
   type ToolEvidence,
 } from "./desired-models";
@@ -275,6 +277,7 @@ async function buildDesiredState(
     config.authenticity?.reasoningWhitelist,
     config.authenticity?.nothinkModels,
   );
+  setMediaProbe(config.mediaProbe);
   setProbeOverrides(config.probeOverrides);
   setAnthropicReplyDenylist(config.authenticity?.anthropicReplyDenylist);
   setAnswerFingerprintOptions(config.authenticity?.answerFingerprint);
@@ -689,6 +692,11 @@ async function buildDesiredState(
     }
   }
 
+  const mediaEvidence = collectMediaEvidence(
+    targetSnapshot?.channels ?? [],
+    channels,
+  );
+
   const snapshotMetadata = new Map<string, Record<string, unknown>>();
   for (const m of targetSnapshot?.models ?? []) {
     const prior = parseJsonObject(m.metadata);
@@ -708,6 +716,7 @@ async function buildDesiredState(
     metadataByUpstream: allMetadata,
     pricingSources,
     toolEvidence,
+    mediaEvidence,
     snapshotMetadata,
     publishAliasBase: new Map(
       config.providers.flatMap((p) =>

@@ -1,3 +1,4 @@
+import { parseJsonObject } from "@core/sync/option-store";
 import { toBareName } from "@core/catalog/bare-name";
 import {
   CHANNEL_TYPES,
@@ -111,6 +112,45 @@ export interface ToolEvidence {
   supportsParallelTools: boolean;
 }
 
+export interface MediaEvidence {
+  vision: boolean;
+  video: boolean;
+}
+
+/**
+ * False for a published name whose every lane is proven blind. One lane that
+ * reads it, or was never asked, keeps what the sources claim. Live lanes count
+ * too, so a run over one provider does not judge a name others also serve.
+ */
+export function collectMediaEvidence(
+  live: Channel[],
+  desired: Channel[],
+): Map<string, MediaEvidence> {
+  const lanes = new Map<
+    string,
+    { models: string; caps: Record<string, unknown> }
+  >();
+  for (const c of [...live.filter((c) => c.status !== 2), ...desired]) {
+    const caps = parseJsonObject(c.setting).capabilities;
+    lanes.set(c.name, {
+      models: c.models,
+      caps: {
+        ...lanes.get(c.name)?.caps,
+        ...(caps && typeof caps === "object" ? caps : {}),
+      },
+    });
+  }
+  const out = new Map<string, MediaEvidence>();
+  for (const lane of lanes.values())
+    for (const name of parseModelList(lane.models)) {
+      const cur = out.get(name) ?? { vision: false, video: false };
+      if (lane.caps.vision !== false) cur.vision = true;
+      if (lane.caps.video !== false) cur.video = true;
+      out.set(name, cur);
+    }
+  return out;
+}
+
 export function buildDesiredModels(opts: {
   channels: Channel[];
   originalEndpointsByName: Map<string, string[]>;
@@ -124,6 +164,7 @@ export function buildDesiredModels(opts: {
   pricingSources: PricingSource[];
   /** Live tool-probe verdicts from this run, keyed by published model name. */
   toolEvidence: Map<string, ToolEvidence>;
+  mediaEvidence: Map<string, MediaEvidence>;
   /** Existing target metadata, keyed by model name. */
   snapshotMetadata: Map<string, Record<string, unknown>>;
   /** publishAs name -> the model it was split from, so the split name inherits
@@ -303,7 +344,13 @@ export function buildDesiredModels(opts: {
       .filter(Boolean)
       .join(",");
     const seen = new Set<string>();
+    const readable = opts.mediaEvidence.get(modelName);
     const deduped = parseModelList(rawTags)
+      .filter(
+        (tag) =>
+          !(readable?.vision === false && tag.toLowerCase() === "vision") &&
+          !(readable?.video === false && tag.toLowerCase() === "video"),
+      )
       .filter(
         (tag) => !seen.has(tag.toLowerCase()) && seen.add(tag.toLowerCase()),
       )
@@ -350,6 +397,18 @@ export function buildDesiredModels(opts: {
         merged.supportsTools = prior.supportsTools;
       if (typeof prior.supportsParallelTools === "boolean")
         merged.supportsParallelTools = prior.supportsParallelTools;
+    }
+    const readable = opts.mediaEvidence.get(modelName);
+    for (const [kind, flag, modality] of [
+      ["vision", "supportsVision", "image"],
+      ["video", "supportsVideo", "video"],
+    ] as const) {
+      if (readable?.[kind] !== false || !merged[flag]) continue;
+      merged[flag] = false;
+      if (Array.isArray(merged.inputModalities))
+        merged.inputModalities = merged.inputModalities.filter(
+          (m) => m !== modality,
+        );
     }
     if (Object.keys(merged).length > 0) spec.metadata = JSON.stringify(merged);
   }
